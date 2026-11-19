@@ -1,0 +1,245 @@
+import AppKit
+import Foundation
+import UniformTypeIdentifiers
+
+enum SidebarItem: Hashable {
+    case all
+    case selected
+    case category(String)
+}
+
+@Observable
+@MainActor
+final class AppModel {
+    let index: CatalogIndex
+    private let probe: StateProbe
+
+    var selection: Set<String> { didSet { persist() } }
+    var profiles: [Profile] { didSet { persist() } }
+    var history: [String: HistoryEntry] { didSet { persist() } }
+
+    var sidebar: SidebarItem = .all
+    var search = ""
+    var inspectedID: String?
+    var liveStates: [String: LiveState] = [:]
+    var isProbing = false
+    var activeProfileID: UUID?
+
+    var session: RunSession?
+    var pendingConfirmation: (mode: RunMode, operations: [Operation])?
+    var alertMessage: String?
+
+    init() {
+        let index: CatalogIndex
+        do { index = try CatalogIndex.loadBundled() } catch { fatalError("Missing catalog.json: \(error)") }
+        self.index = index
+        self.probe = StateProbe(tweaks: index.tweaks)
+        let state = Storage.load()
+        self.selection = Set(state.selection).intersection(index.byID.keys)
+        self.profiles = state.profiles
+        self.history = state.history
+        Task { await refreshLiveStates() }
+    }
+
+    private func persist() {
+        Storage.save(PersistedState(selection: selection.sorted(), profiles: profiles, history: history))
+    }
+
+    // MARK: - Lookup
+
+    var inspected: Tweak? { inspectedID.flatMap { index.byID[$0] } }
+
+    func path(of tweak: Tweak) -> [String] { index.paths[tweak.id] ?? [] }
+
+    func tweaks(in category: TweakCategory) -> [Tweak] { category.allTweaks }
+
+    /// Groups visible for the current sidebar choice and search text.
+    var visibleGroups: [TweakGroup] {
+        let base: [TweakGroup]
+        switch sidebar {
+        case .all, .selected:
+            base = index.catalog.categories.flatMap { index.groups[$0.id] ?? [] }
+        case .category(let id):
+            base = index.groups[id] ?? []
+        }
+        let q = search.trimmingCharacters(in: .whitespaces).lowercased()
+        return base.compactMap { group in
+            let tweaks = group.tweaks.filter { t in
+                if sidebar == .selected && !selection.contains(t.id) { return false }
+                if q.isEmpty { return true }
+                return t.displayName.lowercased().contains(q)
+                    || group.path.joined(separator: " ").lowercased().contains(q)
+                    || t.docs.joined().lowercased().contains(q)
+            }
+            return tweaks.isEmpty ? nil : TweakGroup(id: group.id, path: group.path, category: group.category, tweaks: tweaks)
+        }
+    }
+
+    // MARK: - Selection
+
+    func isSelected(_ t: Tweak) -> Bool { selection.contains(t.id) }
+
+    func setSelected(_ t: Tweak, _ on: Bool) {
+        if on { selection.insert(t.id) } else { selection.remove(t.id) }
+        activeProfileID = nil
+    }
+
+    enum GroupState { case none, some, all }
+
+    func state(of tweaks: [Tweak]) -> GroupState {
+        let n = tweaks.filter { selection.contains($0.id) }.count
+        return n == 0 ? .none : (n == tweaks.count ? .all : .some)
+    }
+
+    func setSelected(_ tweaks: [Tweak], _ on: Bool) {
+        let ids = Set(tweaks.map(\.id))
+        if on { selection.formUnion(ids) } else { selection.subtract(ids) }
+        activeProfileID = nil
+    }
+
+    func apply(preset: BuiltInPreset) {
+        selection = index.ids(for: preset)
+        activeProfileID = nil
+    }
+
+    /// Select only what's currently live on this Mac (useful as a starting point for a profile).
+    func selectCurrentlyActive() {
+        selection = Set(liveStates.filter { $0.value == .active }.keys)
+        activeProfileID = nil
+    }
+
+    // MARK: - Profiles
+
+    func saveProfile(named name: String, notes: String = "") {
+        let p = Profile(name: name, notes: notes, tweakIDs: selection.sorted())
+        profiles.append(p)
+        activeProfileID = p.id
+    }
+
+    func updateProfile(_ p: Profile) {
+        guard let i = profiles.firstIndex(where: { $0.id == p.id }) else { return }
+        profiles[i].tweakIDs = selection.sorted()
+        profiles[i].updatedAt = Date()
+        activeProfileID = p.id
+    }
+
+    func rename(_ p: Profile, to name: String) {
+        guard let i = profiles.firstIndex(where: { $0.id == p.id }) else { return }
+        profiles[i].name = name
+    }
+
+    func delete(_ p: Profile) {
+        profiles.removeAll { $0.id == p.id }
+        if activeProfileID == p.id { activeProfileID = nil }
+    }
+
+    func load(_ p: Profile) {
+        let ids = Set(p.tweakIDs)
+        selection = ids.intersection(index.byID.keys)
+        activeProfileID = p.id
+        let missing = ids.subtracting(index.byID.keys)
+        if !missing.isEmpty {
+            alertMessage = "\(missing.count) item(s) in “\(p.name)” no longer exist in this catalog version and were skipped."
+        }
+    }
+
+    func export(_ p: Profile) {
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = p.name + ".privacydeck.json"
+        panel.allowedContentTypes = [.json]
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        do {
+            try encoder.encode(ProfileFile(catalogVersion: index.catalog.version, profile: p)).write(to: url)
+        } catch { alertMessage = error.localizedDescription }
+    }
+
+    func importProfile() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.json]
+        panel.allowsMultipleSelection = true
+        guard panel.runModal() == .OK else { return }
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        for url in panel.urls {
+            do {
+                var p = try decoder.decode(ProfileFile.self, from: Data(contentsOf: url)).profile
+                p.id = UUID()
+                if profiles.contains(where: { $0.name == p.name }) { p.name += " (imported)" }
+                profiles.append(p)
+            } catch {
+                alertMessage = "Couldn't import \(url.lastPathComponent): \(error.localizedDescription)"
+            }
+        }
+    }
+
+    var activeProfile: Profile? { profiles.first { $0.id == activeProfileID } }
+
+    /// True when the selection no longer matches the loaded profile.
+    var activeProfileIsDirty: Bool {
+        guard let p = activeProfile else { return false }
+        return Set(p.tweakIDs) != selection
+    }
+
+    // MARK: - Running
+
+    var selectedTweaks: [Tweak] { index.tweaks.filter { selection.contains($0.id) } }
+
+    func requestRun(_ mode: RunMode, tweaks: [Tweak]? = nil) {
+        let list = (tweaks ?? selectedTweaks).filter { mode == .apply || $0.isRevertible }
+        guard !list.isEmpty else {
+            alertMessage = mode == .apply ? "Nothing selected." : "None of the selected items can be reverted."
+            return
+        }
+        pendingConfirmation = (mode, list.map { Operation(tweak: $0, mode: mode) })
+    }
+
+    func confirmRun() {
+        guard let pending = pendingConfirmation else { return }
+        pendingConfirmation = nil
+        let s = RunSession(mode: pending.mode, operations: pending.operations, catalogVersion: index.catalog.version)
+        s.onFinish = { [weak self] session in self?.record(session) }
+        session = s
+        s.start()
+    }
+
+    func openPendingInTerminal() {
+        guard let pending = pendingConfirmation else { return }
+        pendingConfirmation = nil
+        do {
+            try ScriptExporter.openInTerminal(operations: pending.operations, catalogVersion: index.catalog.version)
+        } catch { alertMessage = error.localizedDescription }
+    }
+
+    func exportScript(_ mode: RunMode) {
+        let list = selectedTweaks.filter { mode == .apply || $0.isRevertible }
+        guard !list.isEmpty else { alertMessage = "Nothing to export."; return }
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = "privacydeck-\(mode.rawValue).sh"
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do {
+            try ScriptExporter.save(operations: list.map { Operation(tweak: $0, mode: mode) },
+                                    catalogVersion: index.catalog.version, to: url)
+        } catch { alertMessage = error.localizedDescription }
+    }
+
+    private func record(_ session: RunSession) {
+        guard !session.cancelled else { return }
+        for (op, status) in zip(session.operations, session.statuses) where status != .pending {
+            history[op.tweak.id] = HistoryEntry(
+                action: op.mode == .apply ? .applied : .reverted,
+                date: Date(),
+                succeeded: status == .succeeded
+            )
+        }
+        Task { await refreshLiveStates() }
+    }
+
+    func refreshLiveStates() async {
+        isProbing = true
+        liveStates = await probe.probeAll()
+        isProbing = false
+    }
+}

@@ -1,0 +1,70 @@
+import Foundation
+
+/// A user-saved selection.
+struct Profile: Codable, Identifiable, Hashable {
+    var id: UUID = UUID()
+    var name: String
+    var notes: String = ""
+    var tweakIDs: [String]
+    var createdAt: Date = Date()
+    var updatedAt: Date = Date()
+}
+
+/// File format for exporting/importing a profile (shareable between Macs).
+struct ProfileFile: Codable {
+    var format = "privacydeck-profile"
+    var formatVersion = 1
+    var catalogVersion: String
+    var profile: Profile
+}
+
+enum HistoryAction: String, Codable {
+    case applied, reverted
+}
+
+struct HistoryEntry: Codable, Hashable {
+    var action: HistoryAction
+    var date: Date
+    var succeeded: Bool
+}
+
+/// Everything the app persists between launches.
+struct PersistedState: Codable {
+    var selection: [String] = []
+    var profiles: [Profile] = []
+    /// Last run outcome per tweak id.
+    var history: [String: HistoryEntry] = [:]
+}
+
+enum Storage {
+    static var directory: URL {
+        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        let dir = base.appendingPathComponent("PrivacyDeck", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir
+    }
+
+    static var stateURL: URL { directory.appendingPathComponent("state.json") }
+
+    static var runsDirectory: URL {
+        let base = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+        let dir = base.appendingPathComponent("PrivacyDeck/runs", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir
+    }
+
+    static func load() -> PersistedState {
+        guard let data = try? Data(contentsOf: stateURL) else { return PersistedState() }
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return (try? decoder.decode(PersistedState.self, from: data)) ?? PersistedState()
+    }
+
+    static func save(_ state: PersistedState) {
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        guard let data = try? encoder.encode(state) else { return }
+        try? data.write(to: stateURL, options: .atomic)
+    }
+}

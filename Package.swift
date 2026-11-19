@@ -1,0 +1,14 @@
+// swift-tools-version: 5.10
+import PackageDescription
+
+let package = Package(
+    name: "PrivacyDeck",
+    platforms: [.macOS(.v14)],
+    targets: [
+        .executableTarget(
+            name: "PrivacyDeck",
+            path: "Sources/PrivacyDeck",
+            resources: [.copy("Resources/catalog.json")]
+        ),
+    ]
+)

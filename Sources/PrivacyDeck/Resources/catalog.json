@@ -1,0 +1,1690 @@
+{
+ "source": "privacy.sexy",
+ "version": "0.13.8",
+ "exportedAt": "2026-11-19T01:29:27.135Z",
+ "startCode": "#!/usr/bin/env bash\n# https://privacy.sexy — v0.13.8 — Thu, 19 Nov 2026 01:29:15 GMT\nif [ \"$EUID\" -ne 0 ]; then\n    script_path=$([[ \"$0\" = /* ]] && echo \"$0\" || echo \"$PWD/${0#./}\")\n    sudo \"$script_path\" || (\n        echo 'Administrator privileges are required.'\n        exit 1\n    )\n    exit 0\nfi",
+ "endCode": "echo 'Your privacy and security is now hardened 🎉💪'\necho 'Press any key to exit.'\nread -n 1 -s",
+ "totalScripts": 144,
+ "categories": [
+  {
+   "id": "Privacy cleanup",
+   "name": "Privacy cleanup",
+   "docs": [],
+   "categories": [
+    {
+     "id": "Clear terminal history",
+     "name": "Clear terminal history",
+     "docs": [],
+     "categories": [],
+     "scripts": [
+      {
+       "id": "Clear bash history",
+       "name": "Clear bash history",
+       "level": "standard",
+       "docs": [],
+       "code": "rm -f ~/.bash_history",
+       "revertCode": null
+      },
+      {
+       "id": "Clear zsh history",
+       "name": "Clear zsh history",
+       "level": "standard",
+       "docs": [],
+       "code": "rm -f ~/.zsh_history",
+       "revertCode": null
+      }
+     ]
+    },
+    {
+     "id": "Clear system and app logs",
+     "name": "Clear system and app logs",
+     "docs": [
+      "This category includes scripts that delete various operating system logs.\nThese logs document system operations, user activities, application behavior, and errors.\nWhile essential for debugging and monitoring, these logs contain sensitive information and pose privacy risks.\n\nDeleting these logs:\n\n- Reduces unauthorized access risks to personal data and system configurations.\n- Optimizes system performance by freeing up disk space.\n\n> **Caution**: Deleting these logs may hinder system troubleshooting and monitoring."
+     ],
+     "categories": [
+      {
+       "id": "Clear unified system and app logs",
+       "name": "Clear unified system and app logs",
+       "docs": [
+        "This category contains scripts for clearing unified logs on macOS.\n\nThis system is referred to as the *unified logging system* [1], *macOS Unified Logs* [2], or *Apple Unified Logging and Activity Tracing* [3].\nIt was introduced with macOS Sierra [2] [3], version 10.12 [2].\nThis system centralizes all logs, providing a comprehensive and detailed record of both system and application activities [1] [2].\nThese logs are stored on both disk and in memory [1].\nThey are used for debugging [1] and offer insights into app behavior and system events [1] [2] [3].\n\nHowever, these logs also present significant privacy and security concerns:\n\n- The logs collect extensive telemetry data [1] [2].\n- They are often used for forensic analysis to study user behavior [2].\n- Unauthorized access may lead to privacy breaches, system exploits, and user tracking.\n\nClearing these logs enhances user privacy by mitigating the risk of exposing sensitive information.\n\n> **Caution**: Deleting these logs may hinder system troubleshooting and monitoring.\n\n[1]: https://web.archive.org/web/20240615080744/https://developer.apple.com/documentation/os/logging \"Logging | Apple Developer Documentation | apple.com\"\n[2]: https://web.archive.org/web/20240615082213/https://cloud.google.com/blog/topics/threat-intelligence/reviewing-macos-unified-logs \"macOS Unified Logs | Challenges Related to the Unified Logs | Google Cloud Blog | cloud.google.com\"\n[3]: https://web.archive.org/web/20250313122126/https://github.com/privacysexy-forks/dtformats/blob/main/documentation/Apple%20Unified%20Logging%20and%20Activity%20Tracing%20formats.asciidoc \"dtformats/documentation/Apple Unified Logging and Activity Tracing formats.asciidoc at main · privacysexy-forks/dtformats | github.com\""
+       ],
+       "categories": [],
+       "scripts": [
+        {
+         "id": "Clear diagnostic logs",
+         "name": "Clear diagnostic logs",
+         "level": "strict",
+         "docs": [
+          "This script removes diagnostic logs.\n\nThese logs document system and application activities [1] [2].\nThe data is stored in a compressed format called `tracev3` [1] [2] [3].\nThey include detailed data about processes, libraries, and events [2].\n\nThe logs are stored in the `/private/var/db/diagnostics` directory [2] [3].\nYou can also access them via `/var/db/diagnostics/` [1] [2], since `/var` links to `/private/var` [2].\n\nThese logs are used in forensic analysis to study your behavior, posing a privacy risk [1] [2].\nUnauthorized access to these logs poses security risks.\nBy clearing these logs, the script reduces the risk of sensitive data exposure, improving user privacy while\nmaintaining system functionality.\n\n> **Caution**: Deleting these logs may hinder system troubleshooting and monitoring.\n\n[1]: https://web.archive.org/web/20240615082155/https://eclecticlight.co/2017/10/10/inside-the-macos-log-logd-and-the-files-that-it-manages/ \"Inside the macOS log: logd and the files that it manages – The Eclectic Light Company | eclecticlight.co\"\n[2]: https://web.archive.org/web/20240615082213/https://cloud.google.com/blog/topics/threat-intelligence/reviewing-macos-unified-logs \"macOS Unified Logs | Challenges Related to the Unified Logs | Google Cloud Blog | cloud.google.com\"\n[3]: https://web.archive.org/web/20250313122126/https://github.com/privacysexy-forks/dtformats/blob/main/documentation/Apple%20Unified%20Logging%20and%20Activity%20Tracing%20formats.asciidoc \"dtformats/documentation/Apple Unified Logging and Activity Tracing formats.asciidoc at main · privacysexy-forks/dtformats | github.com\""
+         ],
+         "code": "# Clear directory contents: \"/private/var/db/diagnostics\"\nglob_pattern=\"/private/var/db/diagnostics/*\"\nsudo rm -rfv $glob_pattern",
+         "revertCode": ""
+        },
+        {
+         "id": "Clear diagnostic log details",
+         "name": "Clear diagnostic log details",
+         "level": "strict",
+         "docs": [
+          "This script removes extra logging details for diagnostic logs.\n\nThis data provides additional details to existing system logs [1].\nThis information includes detailed data on events such as crashes and system errors [2].\nThe data is then mapped to their respective logs [1] [2] [3].\n\nThe logs are stored in the `/private/var/db/uuidtext` directory [1] [3].\nYou can also access them via `/var/db/uuidtext/` [1] [2], since `/var` links to `/private/var` [1].\n\nThese logs are used in forensic analysis to study your behavior, posing a privacy risk [1] [2].\nUnauthorized access to these logs poses significant security risks.\nBy clearing these logs, the script reduces the risk of sensitive data exposure, improving user privacy while\nmaintaining system functionality.\n\n> **Caution**: Deleting these logs may hinder system troubleshooting and monitoring.\n\n[1]: https://web.archive.org/web/20240615082213/https://cloud.google.com/blog/topics/threat-intelligence/reviewing-macos-unified-logs \"macOS Unified Logs | Challenges Related to the Unified Logs | Google Cloud Blog | cloud.google.com\"\n[2]: https://web.archive.org/web/20240615082732/https://eclecticlight.co/2017/09/23/sierras-unified-log-evolves-more-persistent-and-a-valuable-log-log/ \"Sierra’s unified log evolves: more persistent, and a valuable log log – The Eclectic Light Company | eclecticlight.co\"\n[3]: https://web.archive.org/web/20250313122126/https://github.com/privacysexy-forks/dtformats/blob/main/documentation/Apple%20Unified%20Logging%20and%20Activity%20Tracing%20formats.asciidoc \"dtformats/documentation/Apple Unified Logging and Activity Tracing formats.asciidoc at main · privacysexy-forks/dtformats | github.com\""
+         ],
+         "code": "# Clear directory contents: \"/private/var/db/uuidtext\"\nglob_pattern=\"/private/var/db/uuidtext/*\"\nsudo rm -rfv $glob_pattern",
+         "revertCode": ""
+        }
+       ]
+      }
+     ],
+     "scripts": [
+      {
+       "id": "Clear Apple System Logs (ASL)",
+       "name": "Clear Apple System Logs (ASL)",
+       "level": "strict",
+       "docs": [
+        "This script deletes Apple System Log (ASL) files, enhancing your privacy and security.\n\nASL files contain system information such as firewall activity, login details, application errors, and network data [1].\n\nThe logs are located in the `/private/var/log/asl/` directory  [1] [2] [3].\nYou can also access them via `/var/log/asl/, since `/var` links to `/private/var`.\nThese files are in a binary format [2] and have an `.asl` extension [1] [2] [3].\nThey can be viewed using the `syslog` command [1] [2] [3].\n\nOriginally, the ASL framework was intended to replace the `syslog` API [2] [4].\nIt was deprecated in macOS 10.12 and succeeded by the `os_log` framework [4].\n\nFor macOS versions up to 10.4, logs were stored as plaintext files named [1] [2].\nFrom macOS 10.5 to 10.5.6, they were stored in a binary database file `asl.db` [1] [2].\n\nWhile deleting these logs is safe since the system regenerates them as needed [3],\nthis action removes the ability to trace or debug system issues tied to these logs [3].\n\nDeleting these logs improves your privacy and security:\n\n- They include sensitive information about system and user activities [1] [5].\n- These logs are used in forensic analysis to study your behavior, posing a privacy risk [1] [2].\n- Unauthorized access to these logs can pose significant security risks [5].\n\n> **Caution**: Deleting these logs may hinder system troubleshooting and monitoring.\n\n[1]: https://web.archive.org/web/20240615101804/https://crucialsecurity.wordpress.com/2011/06/22/the-apple-system-log-%E2%80%93-part-1/ \"The Apple System Log – Part 1 | Crucial Security Forensics Blog | crucialsecurity.wordpress.com\"\n[2]: https://web.archive.org/web/20221206012352/https://papers.put.as/papers/macosx/2012/Mac_Log_Analysis_Sarah_Edwards_DFIRSummit2012.pdf \"Analysis & Correlation of Mac Logs | Sarah Edwards | papers.put.as\"\n[3]: https://web.archive.org/web/20240615101811/https://apple.stackexchange.com/questions/98197/is-it-safe-to-delete-system-logs \"maintenance - Is it safe to delete system logs? - Ask Different | apple.stackexchange.com\"\n[4]: https://web.archive.org/web/20240615101803/https://asl.readthedocs.io/en/latest/ \"ASL – Apple System Log facility — ASL 1.1 documentation | asl.readthedocs.io\"\n[5]: https://web.archive.org/web/20240615101809/https://www.stigviewer.com/stig/apple_macos_14_sonoma/2024-01-10/finding/V-259553 \"The macOS system must configure Apple System Log files to be owned by root and group to wheel. | www.stigviewer.com\""
+       ],
+       "code": "# Clear directory contents: \"/private/var/log/asl\"\nglob_pattern=\"/private/var/log/asl/*\"\nsudo rm -rfv $glob_pattern\n# Delete files matching pattern: \"/private/var/log/asl.log\"\nglob_pattern=\"/private/var/log/asl.log\"\nsudo rm -fv $glob_pattern\n# Delete files matching pattern: \"/private/var/log/asl.db\"\nglob_pattern=\"/private/var/log/asl.db\"\nsudo rm -fv $glob_pattern",
+       "revertCode": ""
+      },
+      {
+       "id": "Clear installation logs",
+       "name": "Clear installation logs",
+       "level": "strict",
+       "docs": [
+        "This script deletes installation logs.\n\nThese logs document software installations and updates [1] [2], including dates and details [2].\nThis data is valuable for troubleshooting and auditing.\n\nThe logs are stored at `/private/var/log/install.log` [1] [3] on Mac OS X 10.3 and later [1].\nYou can also access them via `/var/log/install.log`, since `/var` links to `/private/var`.\n\nDeleting these logs removes detailed records of installed software, enhancing your privacy and security.\nThese logs are used in forensic analysis to study your behavior, posing a privacy risk [2].\nUnauthorized access to these logs could expose security vulnerabilities.\n\nKeep these logs for 365 days before deletion to aid in auditing, as recommended for security reasons [3].\n\n> **Caution**: Deleting these logs may hinder system troubleshooting and monitoring.\n\n[1]: https://archive.ph/2024.06.16-085343/https://discussions.apple.com/thread/1829842?sortBy=best \"Software Install Log - Apple Community | discussions.apple.com\"\n[2]: https://web.archive.org/web/20240615112511/https://forensics.wiki/mac_os_x_10.9_artifacts_location/ \"Mac os x 10.9 artifacts location | forensics.wiki\"\n[3]: https://web.archive.org/web/20240615112500/https://www.stigviewer.com/stig/apple_macos_14_sonoma/2024-01-10/finding/V-259558 \"The macOS system must configure install.log retention to 365. | www.stigviewer.com\""
+       ],
+       "code": "# Delete files matching pattern: \"/private/var/log/install.log\"\nglob_pattern=\"/private/var/log/install.log\"\nsudo rm -fv $glob_pattern",
+       "revertCode": ""
+      },
+      {
+       "id": "Clear all system logs",
+       "name": "Clear all system logs",
+       "level": "strict",
+       "docs": [
+        "This script deletes the main system logs from your computer.\n\nDeleting these logs enhances your privacy by eliminating records of your system usage.\nThese logs are used in forensic analysis to study your behavior, posing a privacy risk [1].\nThis action also frees up disk space by removing files that can grow significantly over time [2].\n\nThese logs are essential for monitoring system events and identifying unauthorized access incidents [3].\n\nThe system periodically recycles these logs; therefore, their deletion does not impair system functionality [2].\n\nThe logs are stored at `/private/var/log` [2].\nYou can also access them via `/var/log` [1] [2] [3] [4], since `/var` links to `/private/var`.\nThis directory mainly contains logs for low-level system services [4].\n\n> **Caution**: Deleting these logs may hinder system troubleshooting and monitoring.\n\n[1]: https://web.archive.org/web/20240615112511/https://forensics.wiki/mac_os_x_10.9_artifacts_location/ \"Mac os x 10.9 artifacts location | forensics.wiki\"\n[2]: https://archive.ph/2024.06.16-085449/https://discussions.apple.com/thread/1894416?sortBy=best \"Deleting /private/var/log files ? - Apple Community | discussions.apple.com\"\n[3]: https://web.archive.org/web/20240615114549/https://www.stigviewer.com/stig/mac_osx_10.6_workstation_draft/2013-01-10/finding/V-25270 \"Local logging must be enabled. | www.stigviewer.com\"\n[4]: https://web.archive.org/web/20240615114514/https://www.howtogeek.com/356942/how-to-view-the-system-log-on-a-mac/ \"How to View the System Log on a Mac | howtogeek.com\""
+       ],
+       "code": "# Clear directory contents: \"/private/var/log\"\nglob_pattern=\"/private/var/log/*\"\nsudo rm -rfv $glob_pattern",
+       "revertCode": ""
+      },
+      {
+       "id": "Clear system application logs",
+       "name": "Clear system application logs",
+       "level": "strict",
+       "docs": [
+        "This script clears the system application logs.\n\nThe logs are stored at `/Library/Logs/` [1] [2] [3].\nThey include various logs and diagnostic reports [1].\n\nThese logs are used for system-wide event logging [3].\nThird-party applications usually can't access these logs due to restricted permissions [1].\nHowever, some system-wide apps (like Microsoft Defender for Endpoint [4]) store logs in this directory.\n\nThese logs contain troubleshooting details and may include personal data.\nThese logs are used in forensic analysis to study your behavior, posing a privacy risk [1].\n\nBy deleting these logs, the script helps protect user privacy by removing potential traces of\nuser activity and system usage.\n\n> **Caution**: Deleting these logs may hinder system troubleshooting and monitoring.\n\n[1]: https://web.archive.org/web/20240615112511/https://forensics.wiki/mac_os_x_10.9_artifacts_location/ \"Mac os x 10.9 artifacts location | forensics.wiki\"\n[2]: https://web.archive.org/web/20221206012352/https://papers.put.as/papers/macosx/2012/Mac_Log_Analysis_Sarah_Edwards_DFIRSummit2012.pdf \"Analysis & Correlation of Mac Logs | Sarah Edwards | papers.put.as\"\n[3]: https://web.archive.org/web/20240615132749/https://stackoverflow.com/questions/70638430/which-directory-is-the-best-for-saving-logs \"macos - Which directory is the best for saving logs? - Stack Overflow | stackoverflow.com\"\n[4]: https://web.archive.org/web/20240615132755/https://learn.microsoft.com/en-us/defender-endpoint/mac-resources \"Resources for Microsoft Defender for Endpoint on Mac - Microsoft Defender for Endpoint | Microsoft Learn | learn.microsoft.com\""
+       ],
+       "code": "# Clear directory contents: \"/Library/Logs\"\nglob_pattern=\"/Library/Logs/*\"\nsudo rm -rfv $glob_pattern",
+       "revertCode": ""
+      },
+      {
+       "id": "Clear user application logs",
+       "name": "Clear user application logs",
+       "level": "strict",
+       "docs": [
+        "This script deletes user application logs from your system.\n\nThe logs are stored at `$HOME/Library/Logs` [1] [2] [3] [4].\nThis directory contains logs specific to different applications [1] [3].\nThese logs are referred as *application logs* [1], *user logs* [2] or *user application logs* [3].\nThey detail software behavior and interactions.\nThe deletion of these logs is considered safe [4].\n\nThese logs are used in forensic analysis to study your behavior, posing a privacy risk [1] [2].\nRemoving them enhances privacy by eradicating records that could be scrutinized.\n\n> **Caution**: Deleting these logs may hinder system troubleshooting and monitoring.\n\n[1]: https://web.archive.org/web/20240615112511/https://forensics.wiki/mac_os_x_10.9_artifacts_location/ \"Mac os x 10.9 artifacts location | forensics.wiki\"\n[2]: https://web.archive.org/web/20221206012352/https://papers.put.as/papers/macosx/2012/Mac_Log_Analysis_Sarah_Edwards_DFIRSummit2012.pdf \"Analysis & Correlation of Mac Logs | Sarah Edwards | papers.put.as\"\n[3]: https://web.archive.org/web/20240615114514/https://www.howtogeek.com/356942/how-to-view-the-system-log-on-a-mac/ \"How to View the System Log on a Mac | howtogeek.com\"\n[4]: https://web.archive.org/web/20240615165932/https://apple.stackexchange.com/questions/272929/is-it-safe-to-delete-the-content-of-library-logs \"macos - Is it safe to delete the content of ~/Library/Logs? - Ask Different | apple.stackexchange.com\""
+       ],
+       "code": "# Clear directory contents: \"$HOME/Library/Logs\"\nglob_pattern=\"$HOME/Library/Logs/*\"\n rm -rfv $glob_pattern",
+       "revertCode": ""
+      },
+      {
+       "id": "Clear Mail app logs",
+       "name": "Clear Mail app logs",
+       "level": "standard",
+       "docs": [
+        "This script deletes the log files of the Mail app.\n\nThe logs are stored at `$HOME/Library/Containers/com.apple.mail/Data/Library/Logs/Mail` [1] [2] [3].\nThese logs may contain details of every connection made by the Mail app [1] [3].\nThese logs can grow significantly in size, particularly when connection activity logging is enabled [1] [3].\nThis growth can reduce system performance and Mail app responsiveness [2].\n\nDeleting these logs protects the privacy of your email interactions by removing records of connection details.\nAdditionally, deleting these logs frees up space, resolves various performance issues, and prevents the Mail app from freezing [2].\nThis also enhances the overall stability of the operating system.\n\n[1]: https://archive.ph/2024.06.16-085501/https://discussions.apple.com/thread/251768307?sortBy=best \"new location for mail logs? - Apple Community | discussions.apple.com\"\n[2]: https://archive.ph/2024.06.16-085512/https://discussions.apple.com/thread/7263929?sortBy=best \"El Capitan Bug: When Mail is open my comp… - Apple Community | discussions.apple.com\"\n[3]: https://web.archive.org/web/20240615152651/https://apple.stackexchange.com/questions/223390/huge-apple-mail-logs-connection-logging-enabled \"macos - Huge Apple Mail Logs (Connection Logging Enabled) - Ask Different | apple.stackexchange.com\""
+       ],
+       "code": "# Clear directory contents: \"$HOME/Library/Containers/com.apple.mail/Data/Library/Logs/Mail\"\nglob_pattern=\"$HOME/Library/Containers/com.apple.mail/Data/Library/Logs/Mail/*\"\n rm -rfv $glob_pattern",
+       "revertCode": ""
+      },
+      {
+       "id": "Clear user activity audit logs (login, logout, authentication, etc.)",
+       "name": "Clear user activity audit logs (login, logout, authentication, etc.)",
+       "level": "strict",
+       "docs": [
+        "This script deletes audit logs from your system, enhancing your privacy by erasing records of your activities.\n\nAudit logs document activities like file access, creation, and user authentication [1].\nThese logs are used in forensic analysis to study your behavior, posing a privacy risk [1] [2].\n\nThe logs use the OpenBSM audit framework [1] [3].\nThe framework was initially developed by SUN Microsystems and now maintained under the BSD license by the Trusted BSD Project [3].\n\nThe logs are stored at `/private/var/audit`.\nYou can also access them via `/var/audit` [1] [2] [3] [4], since `/var` links to `/private/var`.\nAccess to these logs is restricted to the root user [1].\n\nLogs are named using the start and stop times of the logging period, formatted as `startime.stoptime` [1] [4].\nLogs that are not properly terminated are suffixed with `.not_terminated` [1] [4].\nLog configurations are located in `/etc/security/audit_control` [4].\n\n> **Caution**: Deleting these logs may hinder system troubleshooting and monitoring.\n\n[1]: https://web.archive.org/web/20240615140036/https://derflounder.wordpress.com/2012/01/30/openbsm-auditing-on-mac-os-x/ \"OpenBSM auditing on Mac OS X | Der Flounder | derflounder.wordpress.com\"\n[2]: https://web.archive.org/web/20240615112511/https://forensics.wiki/mac_os_x_10.9_artifacts_location/ \"Mac os x 10.9 artifacts location | forensics.wiki\"\n[3]: https://web.archive.org/web/20221206012352/https://papers.put.as/papers/macosx/2012/Mac_Log_Analysis_Sarah_Edwards_DFIRSummit2012.pdf \"Analysis & Correlation of Mac Logs | Sarah Edwards | papers.put.as\"\n[4]: https://web.archive.org/web/20240314054514/https://bpb-us-e1.wpmucdn.com/sites.psu.edu/dist/4/24696/files/2016/06/psumac2016-19-osxlogs_macadmins_2016.pdf \"OS X LOGS DO WE STILL HAVE TO CARE | Nic Scott\""
+       ],
+       "code": "# Clear directory contents: \"/private/var/audit\"\nglob_pattern=\"/private/var/audit/*\"\nsudo rm -rfv $glob_pattern",
+       "revertCode": ""
+      },
+      {
+       "id": "Clear system maintenance logs",
+       "name": "Clear system maintenance logs",
+       "level": "standard",
+       "docs": [
+        "This script deletes system maintenance logs, enhancing user privacy by removing traces of system activity.\n\nDerived from Mac OS X's UNIX heritage, these logs are produced by scheduled scripts that clean system logs, manage\ntemporary files, and handle tasks such as log file rotation and system statistics reporting [1].\n\nThe logs are stored at `/private/var/log/daily.out`, `/private/var/log/weekly.out`, and `/private/var/log/monthly.out`.\nYou can also access them via `/var/log/{daily|weekly|monthly}.out` [1] [2] [3], since `/var` links to `/private/var`.\nThe configuration for these log actions are located at `/System/Library/LaunchDaemons/com.apple.periodic-*.plist` files.\n\nThese logs include detailed records of disk usage, system uptime, and network activities [2] [3].\nThey record outputs from daily, weekly, and monthly maintenance scripts, detailing activities such as removing old logs and\nrotating various other log files [1].\nThese logs are used in forensic analysis to study your behavior, posing a privacy risk [1].\n\n> **Caution**: Deleting these logs may hinder system troubleshooting and monitoring.\n\n[1]: https://web.archive.org/web/20240615175047/http://thexlab.com/faqs/maintscripts.html \"Running Mac OS X Maintenance Scripts | thexlab.com\"\n[2]: https://web.archive.org/web/20240615175642/https://salt4n6.com/2018/12/11/mac-os-daily-logs/ \"Mac OS Daily Logs | Salt Forensics | salt4n6.com\"\n[3]: https://web.archive.org/web/20190926023908/https://www.sans.org/cyber-security-summit/archives/file/summit-archive-1493741667.pdf \"Analysis & Correlation of Mac Logs | Sarah Edwards\""
+       ],
+       "code": "# Delete files matching pattern: \"/private/var/log/daily.out\"\nglob_pattern=\"/private/var/log/daily.out\"\nsudo rm -fv $glob_pattern\n# Delete files matching pattern: \"/private/var/log/weekly.out\"\nglob_pattern=\"/private/var/log/weekly.out\"\nsudo rm -fv $glob_pattern\n# Delete files matching pattern: \"/private/var/log/monthly.out\"\nglob_pattern=\"/private/var/log/monthly.out\"\nsudo rm -fv $glob_pattern",
+       "revertCode": ""
+      },
+      {
+       "id": "Clear app installation logs",
+       "name": "Clear app installation logs",
+       "level": "strict",
+       "docs": [
+        "This script deletes logs that record the history of installed applications and updates.\n\nThe logs are stored at `/private/var/db/receipts` [1] and `/Library/Receipts/InstallHistory.plist` [2].\nYou can also access them via `/var/db/receipts` [3], since `/var` links to `/private/var`.\n\nThe logs contain details such as the name of the installed package, its version, and the installation date [1] [3].\n\nThese logs are used in forensic analysis to study your behavior, posing a privacy risk [2] [3].\nAttackers can exploit this data to target vulnerabilities in applications, compromising your system.\nDeleting these logs enhances privacy and security by reducing data exposure.\n\n> **Caution**: Deleting these logs may hinder system troubleshooting and monitoring.\n\n[1]: https://web.archive.org/web/20240615181428/https://apple.stackexchange.com/questions/327174/whats-the-purpose-of-directory-private-var-db-receipts \"macos - What's the purpose of directory /private/var/db/receipts? - Ask Different | apple.stackexchange.com\"\n[2]: https://web.archive.org/web/20240615112511/https://forensics.wiki/mac_os_x_10.9_artifacts_location/ \"Mac os x 10.9 artifacts location | forensics.wiki\"\n[3]: https://web.archive.org/web/20221206012352/https://papers.put.as/papers/macosx/2012/Mac_Log_Analysis_Sarah_Edwards_DFIRSummit2012.pdf \"Analysis & Correlation of Mac Logs | Sarah Edwards | papers.put.as\""
+       ],
+       "code": "# Clear directory contents: \"/private/var/db/receipts\"\nglob_pattern=\"/private/var/db/receipts/*\"\nsudo rm -rfv $glob_pattern\n# Delete files matching pattern: \"/Library/Receipts/InstallHistory.plist\"\nglob_pattern=\"/Library/Receipts/InstallHistory.plist\"\n rm -fv $glob_pattern",
+       "revertCode": ""
+      }
+     ]
+    },
+    {
+     "id": "Clear browser history",
+     "name": "Clear browser history",
+     "docs": [],
+     "categories": [
+      {
+       "id": "Clear Chrome history",
+       "name": "Clear Chrome history",
+       "docs": [],
+       "categories": [],
+       "scripts": [
+        {
+         "id": "Clear Chrome browsing history",
+         "name": "Clear Chrome browsing history",
+         "level": null,
+         "docs": [],
+         "code": "rm -rfv ~/Library/Application\\ Support/Google/Chrome/Default/History &>/dev/null\nrm -rfv ~/Library/Application\\ Support/Google/Chrome/Default/History-journal &>/dev/null",
+         "revertCode": null
+        },
+        {
+         "id": "Clear Chrome cache",
+         "name": "Clear Chrome cache",
+         "level": null,
+         "docs": [],
+         "code": "sudo rm -rfv ~/Library/Application\\ Support/Google/Chrome/Default/Application\\ Cache/* &>/dev/null",
+         "revertCode": null
+        }
+       ]
+      },
+      {
+       "id": "Clear Safari history",
+       "name": "Clear Safari history",
+       "docs": [],
+       "categories": [
+        {
+         "id": "Clear Safari caches",
+         "name": "Clear Safari caches",
+         "docs": [],
+         "categories": [],
+         "scripts": [
+          {
+           "id": "Clear Safari cached blobs, URLs and timestamps",
+           "name": "Clear Safari cached blobs, URLs and timestamps",
+           "level": null,
+           "docs": [
+            "https://web.archive.org/web/20250313121423/https://davidkoepi.wordpress.com/2013/04/20/safariforensic/"
+           ],
+           "code": "rm -f ~/Library/Caches/com.apple.Safari/Cache.db",
+           "revertCode": null
+          },
+          {
+           "id": "Clear Safari URL bar web page icons",
+           "name": "Clear Safari URL bar web page icons",
+           "level": null,
+           "docs": [
+            "https://web.archive.org/web/20250313121423/https://davidkoepi.wordpress.com/2013/04/20/safariforensic/",
+            "https://web.archive.org/web/20250313121400/https://lifehacker.com/safaris-private-browsing-mode-saves-urls-in-an-easily-a-1691944343"
+           ],
+           "code": "rm -f ~/Library/Safari/WebpageIcons.db",
+           "revertCode": null
+          },
+          {
+           "id": "Clear Safari webpage previews (thumbnails)",
+           "name": "Clear Safari webpage previews (thumbnails)",
+           "level": null,
+           "docs": [
+            "https://web.archive.org/web/20250313121423/https://davidkoepi.wordpress.com/2013/04/20/safariforensic/",
+            "https://archive.ph/2024.03.14-100910/https://www.reddit.com/r/apple/comments/18lp92/your_apple_computer_keeps_a_screen_shot_of_nearly/?rdt=59921"
+           ],
+           "code": "rm -rfv ~/Library/Caches/com.apple.Safari/Webpage\\ Previews",
+           "revertCode": null
+          }
+         ]
+        }
+       ],
+       "scripts": [
+        {
+         "id": "Clear Safari browsing history",
+         "name": "Clear Safari browsing history",
+         "level": null,
+         "docs": [
+          "https://archive.ph/2025.03.13-121849/https://discussions.apple.com/thread/7586106?answerId=30314600022#30314600022",
+          "https://web.archive.org/web/20250313121423/https://davidkoepi.wordpress.com/2013/04/20/safariforensic/"
+         ],
+         "code": "rm -f ~/Library/Safari/History.db\nrm -f ~/Library/Safari/History.db-lock\nrm -f ~/Library/Safari/History.db-shm\nrm -f ~/Library/Safari/History.db-wal\n# For older versions of Safari\nrm -f ~/Library/Safari/History.plist # URL, visit count, webpage title, last visited timestamp, redirected URL, autocomplete\nrm -f ~/Library/Safari/HistoryIndex.sk # History index",
+         "revertCode": null
+        },
+        {
+         "id": "Clear Safari downloads history",
+         "name": "Clear Safari downloads history",
+         "level": null,
+         "docs": [
+          "https://web.archive.org/web/20250313121458/https://blog.d204n6.com/2020/09/macos-safari-preferences-and-privacy.html"
+         ],
+         "code": "rm -f ~/Library/Safari/Downloads.plist",
+         "revertCode": null
+        },
+        {
+         "id": "Clear Safari frequently visited sites",
+         "name": "Clear Safari frequently visited sites",
+         "level": null,
+         "docs": [
+          "https://web.archive.org/web/20250313121423/https://davidkoepi.wordpress.com/2013/04/20/safariforensic/"
+         ],
+         "code": "rm -f ~/Library/Safari/TopSites.plist",
+         "revertCode": null
+        },
+        {
+         "id": "Clear Safari last session (open tabs) history",
+         "name": "Clear Safari last session (open tabs) history",
+         "level": null,
+         "docs": [
+          "https://web.archive.org/web/20240314061752/https://apple.stackexchange.com/questions/374099/where-does-safari-store-the-open-tabs/374116#374116",
+          "https://web.archive.org/web/20250313121409/https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2013-7127"
+         ],
+         "code": "rm -f ~/Library/Safari/LastSession.plist",
+         "revertCode": null
+        },
+        {
+         "id": "Clear Safari history copy",
+         "name": "Clear Safari history copy",
+         "level": null,
+         "docs": [
+          "https://web.archive.org/web/20250313122349/https://forensicsfromthesausagefactory.blogspot.com/2010/06/safari-history-spotlight-webhistory.html"
+         ],
+         "code": "rm -rfv ~/Library/Caches/Metadata/Safari/History",
+         "revertCode": null
+        },
+        {
+         "id": "Clear search term history embedded in Safari preferences",
+         "name": "Clear search term history embedded in Safari preferences",
+         "level": null,
+         "docs": [
+          "https://web.archive.org/web/20241001141605/https://krypted.com/mac-os-x/clearing-recent-searches-in-safari-4/"
+         ],
+         "code": "defaults write ~/Library/Preferences/com.apple.Safari RecentSearchStrings '( )'",
+         "revertCode": null
+        },
+        {
+         "id": "Clear Safari cookies",
+         "name": "Clear Safari cookies",
+         "level": null,
+         "docs": [
+          "https://web.archive.org/web/20240314132018/https://community.spiceworks.com/t/understanding-the-safari-cookies-binarycookies-file-format/928827",
+          "https://web.archive.org/web/20240314060318/https://link.springer.com/content/pdf/10.1007/0-387-36891-4_13.pdf"
+         ],
+         "code": "rm -f ~/Library/Cookies/Cookies.binarycookies\n# Used before Safari 5.1\nrm -f ~/Library/Cookies/Cookies.plist",
+         "revertCode": null
+        },
+        {
+         "id": "Clear Safari zoom level preferences per site",
+         "name": "Clear Safari zoom level preferences per site",
+         "level": null,
+         "docs": [
+          "https://web.archive.org/web/20250313121458/https://blog.d204n6.com/2020/09/macos-safari-preferences-and-privacy.html"
+         ],
+         "code": "rm -f ~/Library/Safari/PerSiteZoomPreferences.plist",
+         "revertCode": null
+        },
+        {
+         "id": "Clear allowed URLs for Safari notifications",
+         "name": "Clear allowed URLs for Safari notifications",
+         "level": null,
+         "docs": [
+          "https://web.archive.org/web/20250313121458/https://blog.d204n6.com/2020/09/macos-safari-preferences-and-privacy.html"
+         ],
+         "code": "rm -f ~/Library/Safari/UserNotificationPreferences.plist",
+         "revertCode": null
+        },
+        {
+         "id": "Clear Safari preferences for downloads, geolocation, pop-ups, and autoplay per site",
+         "name": "Clear Safari preferences for downloads, geolocation, pop-ups, and autoplay per site",
+         "level": null,
+         "docs": [
+          "https://web.archive.org/web/20250313121458/https://blog.d204n6.com/2020/09/macos-safari-preferences-and-privacy.html"
+         ],
+         "code": "rm -f ~/Library/Safari/PerSitePreferences.db",
+         "revertCode": null
+        }
+       ]
+      },
+      {
+       "id": "Clear Firefox history",
+       "name": "Clear Firefox history",
+       "docs": [],
+       "categories": [],
+       "scripts": [
+        {
+         "id": "Clear Firefox cache",
+         "name": "Clear Firefox cache",
+         "level": null,
+         "docs": [],
+         "code": "sudo rm -rf ~/Library/Caches/Mozilla/\nrm -fv ~/Library/Application\\ Support/Firefox/Profiles/*/netpredictions.sqlite",
+         "revertCode": null
+        },
+        {
+         "id": "Clear Firefox form history",
+         "name": "Clear Firefox form history",
+         "level": null,
+         "docs": [],
+         "code": "rm -fv ~/Library/Application\\ Support/Firefox/Profiles/*/formhistory.sqlite\nrm -fv ~/Library/Application\\ Support/Firefox/Profiles/*/formhistory.dat",
+         "revertCode": null
+        },
+        {
+         "id": "Clear Firefox site preferences",
+         "name": "Clear Firefox site preferences",
+         "level": null,
+         "docs": [],
+         "code": "rm -fv ~/Library/Application\\ Support/Firefox/Profiles/*/content-prefs.sqlite",
+         "revertCode": null
+        },
+        {
+         "id": "Clear Firefox session restore data (loads after the browser closes or crashes)",
+         "name": "Clear Firefox session restore data (loads after the browser closes or crashes)",
+         "level": null,
+         "docs": [],
+         "code": "rm -fv ~/Library/Application\\ Support/Firefox/Profiles/*/sessionCheckpoints.json\nrm -fv ~/Library/Application\\ Support/Firefox/Profiles/*/sessionstore*.js*\nrm -fv ~/Library/Application\\ Support/Firefox/Profiles/*/sessionstore.bak*\nrm -fv ~/Library/Application\\ Support/Firefox/Profiles/*/sessionstore-backups/previous.js*\nrm -fv ~/Library/Application\\ Support/Firefox/Profiles/*/sessionstore-backups/recovery.js*\nrm -fv ~/Library/Application\\ Support/Firefox/Profiles/*/sessionstore-backups/recovery.bak*\nrm -fv ~/Library/Application\\ Support/Firefox/Profiles/*/sessionstore-backups/previous.bak*\nrm -fv ~/Library/Application\\ Support/Firefox/Profiles/*/sessionstore-backups/upgrade.js*-20*",
+         "revertCode": null
+        },
+        {
+         "id": "Clear Firefox passwords",
+         "name": "Clear Firefox passwords",
+         "level": null,
+         "docs": [
+          "https://web.archive.org/web/20210425202923/http://kb.mozillazine.org/Password_Manager"
+         ],
+         "code": "rm -fv ~/Library/Application\\ Support/Firefox/Profiles/*/signons.txt\nrm -fv ~/Library/Application\\ Support/Firefox/Profiles/*/signons2.txt\nrm -fv ~/Library/Application\\ Support/Firefox/Profiles/*/signons3.txt\nrm -fv ~/Library/Application\\ Support/Firefox/Profiles/*/signons.sqlite\nrm -fv ~/Library/Application\\ Support/Firefox/Profiles/*/logins.json",
+         "revertCode": null
+        },
+        {
+         "id": "Clear Firefox HTML5 cookies",
+         "name": "Clear Firefox HTML5 cookies",
+         "level": null,
+         "docs": [],
+         "code": "rm -fv ~/Library/Application\\ Support/Firefox/Profiles/*/webappsstore.sqlite",
+         "revertCode": null
+        },
+        {
+         "id": "Clear Firefox crash reports",
+         "name": "Clear Firefox crash reports",
+         "level": null,
+         "docs": [],
+         "code": "rm -rfv ~/Library/Application\\ Support/Firefox/Crash\\ Reports/\nrm -fv ~/Library/Application\\ Support/Firefox/Profiles/*/minidumps/*.dmp",
+         "revertCode": null
+        },
+        {
+         "id": "Clear Firefox backup files",
+         "name": "Clear Firefox backup files",
+         "level": null,
+         "docs": [],
+         "code": "rm -fv ~/Library/Application\\ Support/Firefox/Profiles/*/bookmarkbackups/*.json\nrm -fv ~/Library/Application\\ Support/Firefox/Profiles/*/bookmarkbackups/*.jsonlz4",
+         "revertCode": null
+        },
+        {
+         "id": "Clear Firefox cookies",
+         "name": "Clear Firefox cookies",
+         "level": null,
+         "docs": [],
+         "code": "rm -fv ~/Library/Application\\ Support/Firefox/Profiles/*/cookies.txt\nrm -fv ~/Library/Application\\ Support/Firefox/Profiles/*/cookies.sqlite\nrm -fv ~/Library/Application\\ Support/Firefox/Profiles/*/cookies.sqlite-shm\nrm -fv ~/Library/Application\\ Support/Firefox/Profiles/*/cookies.sqlite-wal\nrm -rfv ~/Library/Application\\ Support/Firefox/Profiles/*/storage/default/http*",
+         "revertCode": null
+        }
+       ]
+      }
+     ],
+     "scripts": []
+    },
+    {
+     "id": "Clear third-party application data",
+     "name": "Clear third-party application data",
+     "docs": [],
+     "categories": [
+      {
+       "id": "Clear privacy.sexy data",
+       "name": "Clear privacy.sexy data",
+       "docs": [
+        "This category offers scripts to remove data left by the privacy.sexy desktop application,\nhelping you ensure your privacy by eliminating all traces of use.\n\nThe web application version of privacy.sexy does not create or store user data on your device [1],\nso this category is applicable to desktop application users only.\n\nThese scripts are designed for anyone wanting to ensure their script activities leave no trace on their systems.\n\n> **Caution**:\n> Deleting this data might affect security [2] and troubleshooting [1]:\n> - Logs are valuable for diagnosing issues and understanding past actions [1].\n> - Script files can help review changes made to the system and aid in reverting those changes if needed.\n\n[1]: https://github.com/undergroundwires/privacy.sexy/blob/master/docs/desktop/desktop-vs-web-features.md \"Desktop vs. Web Features | privacy.sexy | github.com\"\n[2]: https://github.com/undergroundwires/privacy.sexy/blob/master/SECURITY.md \"SECURITY.md  | privacy.sexy | github.com\""
+       ],
+       "categories": [],
+       "scripts": [
+        {
+         "id": "Clear privacy.sexy script history",
+         "name": "Clear privacy.sexy script history",
+         "level": null,
+         "docs": [
+          "This script removes script files generated by the privacy.sexy desktop application.\n\nThe desktop version executes scripts directly on your device [1], saving a script file for execution [1],\ntroubleshooting [1], and security [2].\n\nBy running this script, you remove the executed script files, enhancing your privacy by ensuring that there is no\nresidual data that could reveal your usage patterns or preferences.\n\n> **Caution**:\n> - This action is irreversible. Deleted script files cannot be retrieved.\n> - These files might be necessary for troubleshooting if you experience issues after using privacy.sexy scripts.\n\n[1]: https://github.com/undergroundwires/privacy.sexy/blob/master/docs/desktop/desktop-vs-web-features.md \"Desktop vs. Web Features | privacy.sexy | github.com\"\n[2]: https://github.com/undergroundwires/privacy.sexy/blob/master/SECURITY.md \"SECURITY.md  | privacy.sexy | github.com\""
+         ],
+         "code": "# Clear directory contents: \"$HOME/Library/Application Support/privacy.sexy/runs\"\nglob_pattern=\"$HOME/Library/Application Support/privacy.sexy/runs/*\"\n rm -rfv $glob_pattern",
+         "revertCode": ""
+        },
+        {
+         "id": "Clear privacy.sexy activity logs",
+         "name": "Clear privacy.sexy activity logs",
+         "level": null,
+         "docs": [
+          "This script removes log files generated by the privacy.sexy desktop application.\n\nDifferent from the web version, the desktop application records logs for troubleshooting [1].\nAdditionally, these logs offer auditing and transparency for security [2].\n\nDeleting these logs can help maintain your privacy by ensuring there are no records of the application's activities\non your system.\n\n> **Caution**:\n> - Removing logs will prevent you from reviewing the application's activities, which could be helpful in diagnosing issues.\n> - Logs can contain valuable information for technical support should you need assistance.\n\n[1]: https://github.com/undergroundwires/privacy.sexy/blob/master/docs/desktop/desktop-vs-web-features.md \"Desktop vs. Web Features | privacy.sexy | github.com\"\n[2]: https://github.com/undergroundwires/privacy.sexy/blob/master/SECURITY.md \"SECURITY.md  | privacy.sexy | github.com\""
+         ],
+         "code": "# Clear directory contents: \"$HOME/Library/Logs/privacy.sexy\"\nglob_pattern=\"$HOME/Library/Logs/privacy.sexy/*\"\n rm -rfv $glob_pattern",
+         "revertCode": ""
+        }
+       ]
+      }
+     ],
+     "scripts": [
+      {
+       "id": "Clear Adobe cache",
+       "name": "Clear Adobe cache",
+       "level": "standard",
+       "docs": [],
+       "code": "sudo rm -rfv ~/Library/Application\\ Support/Adobe/Common/Media\\ Cache\\ Files/* &>/dev/null",
+       "revertCode": null
+      },
+      {
+       "id": "Clear Gradle cache",
+       "name": "Clear Gradle cache",
+       "level": "strict",
+       "docs": [],
+       "code": "if [ -d \"~/.gradle/caches\" ]; then\n    rm -rfv ~/.gradle/caches/ &> /dev/null\nfi",
+       "revertCode": null
+      },
+      {
+       "id": "Clear Dropbox cache",
+       "name": "Clear Dropbox cache",
+       "level": "standard",
+       "docs": [],
+       "code": "if [ -d \"~/Dropbox/.dropbox.cache\" ]; then\n    sudo rm -rfv ~/Dropbox/.dropbox.cache/* &>/dev/null\nfi",
+       "revertCode": null
+      },
+      {
+       "id": "Clear Google Drive File Stream cache",
+       "name": "Clear Google Drive File Stream cache",
+       "level": "standard",
+       "docs": [],
+       "code": "killall \"Google Drive File Stream\"\nrm -rfv ~/Library/Application\\ Support/Google/DriveFS/[0-9a-zA-Z]*/content_cache &>/dev/null",
+       "revertCode": null
+      },
+      {
+       "id": "Clear Composer cache",
+       "name": "Clear Composer cache",
+       "level": "strict",
+       "docs": [],
+       "code": "if type \"composer\" &> /dev/null; then\n    composer clearcache &> /dev/null\nfi",
+       "revertCode": null
+      },
+      {
+       "id": "Clear Homebrew cache",
+       "name": "Clear Homebrew cache",
+       "level": "strict",
+       "docs": [],
+       "code": "if type \"brew\" &>/dev/null; then\n    brew cleanup -s &>/dev/null\n    rm -rfv $(brew --cache) &>/dev/null\n    brew tap --repair &>/dev/null\nfi",
+       "revertCode": null
+      },
+      {
+       "id": "Clear old Ruby gem versions",
+       "name": "Clear old Ruby gem versions",
+       "level": "strict",
+       "docs": [],
+       "code": "if type \"gem\" &> /dev/null; then\n    gem cleanup &>/dev/null\nfi",
+       "revertCode": null
+      },
+      {
+       "id": "Clear unused Docker data",
+       "name": "Clear unused Docker data",
+       "level": "strict",
+       "docs": [
+        "This script frees up disk space, but also improves user privacy by:\n\n1. **Removal of stopped containers**: Containers often run applications or services that might process sensitive\nor personal data. Even if a container is stopped, its filesystem remains intact, and potentially sensitive data inside\nit can be accessed. By removing stopped containers, we eliminate this potential privacy risk.\n\n2. **Deletion of unused images**: Images can sometimes contain sensitive information, especially if they were built\nfrom `Dockerfile`s that copied local files or were used in scenarios where sensitive data was processed. Deleting unused\nimages ensures that any inadvertent sensitive information embedded in those images is eradicated.\n\n3. **Cleanup of network configurations**: Networks, especially custom ones, can contain configurations that reveal details\nabout system architecture, inter-container communication, or even hardcoded secrets. Removing unused networks mitigates\nrisks associated with lingering, outdated, or insecure configurations.\n\n4. **Elimination of build cache**: The Docker build process uses a cache to speed up image creation. This cache can contain\nremnants of previous builds, including potentially sensitive data or files. Pruning the build cache ensures that these remnants\nare deleted, further safeguarding privacy.\n\n5. **Footprint reduction**: By consistently pruning unused Docker objects, the overall footprint of Docker on the system is\nreduced. This makes it harder for malicious actors to exploit any lingering or overlooked vulnerabilities in the system or Docker\nitself.\n\nThis script runs `docker system prune -af` command to clean up unused Docker data [1].\n\nSpecifically, the command will [1]:\n\n- Remove all stopped containers.\n- Remove all networks not used by at least one container.\n- Remove all images not used by any container.\n- Remove all build cache.\n\n[1]: https://web.archive.org/web/20230810171526/https://docs.docker.com/engine/reference/commandline/system_prune/ \"docker system prune | Docker Documentation\""
+       ],
+       "code": "if type \"docker\" &> /dev/null; then\n    docker system prune -af\nfi",
+       "revertCode": null
+      },
+      {
+       "id": "Clear Pyenv-Virtualenv cache",
+       "name": "Clear Pyenv-Virtualenv cache",
+       "level": "strict",
+       "docs": [],
+       "code": "if [ \"$PYENV_VIRTUALENV_CACHE_PATH\" ]; then\n    rm -rfv $PYENV_VIRTUALENV_CACHE_PATH &>/dev/null\nfi",
+       "revertCode": null
+      },
+      {
+       "id": "Clear NPM cache",
+       "name": "Clear NPM cache",
+       "level": "strict",
+       "docs": [],
+       "code": "if type \"npm\" &> /dev/null; then\n    npm cache clean --force\nfi",
+       "revertCode": null
+      },
+      {
+       "id": "Clear Yarn cache",
+       "name": "Clear Yarn cache",
+       "level": "strict",
+       "docs": [],
+       "code": "if type \"yarn\" &> /dev/null; then\n    echo 'Cleanup Yarn Cache...'\n    yarn cache clean --force\nfi",
+       "revertCode": null
+      }
+     ]
+    },
+    {
+     "id": "Clear iOS usage data",
+     "name": "Clear iOS usage data",
+     "docs": [],
+     "categories": [],
+     "scripts": [
+      {
+       "id": "Clear iOS app copies from iTunes",
+       "name": "Clear iOS app copies from iTunes",
+       "level": "strict",
+       "docs": [],
+       "code": "rm -rfv ~/Music/iTunes/iTunes\\ Media/Mobile\\ Applications/* &>/dev/null",
+       "revertCode": null
+      },
+      {
+       "id": "Clear iOS photo cache",
+       "name": "Clear iOS photo cache",
+       "level": "standard",
+       "docs": [],
+       "code": "rm -rf ~/Pictures/iPhoto\\ Library/iPod\\ Photo\\ Cache/*",
+       "revertCode": null
+      },
+      {
+       "id": "Clear iOS Device Backups",
+       "name": "Clear iOS Device Backups",
+       "level": "strict",
+       "docs": [],
+       "code": "rm -rfv ~/Library/Application\\ Support/MobileSync/Backup/* &>/dev/null",
+       "revertCode": null
+      },
+      {
+       "id": "Clear iOS simulators",
+       "name": "Clear iOS simulators",
+       "level": "strict",
+       "docs": [],
+       "code": "if type \"xcrun\" &>/dev/null; then\n    osascript -e 'tell application \"com.apple.CoreSimulator.CoreSimulatorService\" to quit'\n    osascript -e 'tell application \"iOS Simulator\" to quit'\n    osascript -e 'tell application \"Simulator\" to quit'\n    xcrun simctl shutdown all\n    xcrun simctl erase all\nfi",
+       "revertCode": null
+      },
+      {
+       "id": "Clear list of connected iOS devices",
+       "name": "Clear list of connected iOS devices",
+       "level": "strict",
+       "docs": [],
+       "code": "sudo defaults delete /Users/$USER/Library/Preferences/com.apple.iPod.plist \"conn:128:Last Connect\"\nsudo defaults delete /Users/$USER/Library/Preferences/com.apple.iPod.plist Devices\nsudo defaults delete /Library/Preferences/com.apple.iPod.plist \"conn:128:Last Connect\"\nsudo defaults delete /Library/Preferences/com.apple.iPod.plist Devices\nsudo rm -rfv /var/db/lockdown/*",
+       "revertCode": null
+      }
+     ]
+    },
+    {
+     "id": "Clear application privacy permissions",
+     "name": "Clear application privacy permissions",
+     "docs": [
+      "This category provides scripts to reset privacy permissions for a variety of applications on your device,\nhelping you to re-establish control over your personal data. Each script targets a specific permission type – such\nas camera, microphone, contacts, or accessibility services – enabling you to revoke permissions that have previously\nbeen granted to applications.\n\nBy resetting these permissions, you not only enhance your privacy but also improve your device's security. After\nrunning these scripts, applications will require your explicit permission again to access these services or\ninformation. This means the next time an app attempts to use a service like your camera or access your contacts,\nyou'll be prompted to grant or deny permission. It's a proactive step to ensure that your sensitive information\nor system services are accessed only with your current and informed consent."
+     ],
+     "categories": [],
+     "scripts": [
+      {
+       "id": "Clear **\"All\"** permissions",
+       "name": "Clear **\"All\"** permissions",
+       "level": null,
+       "docs": [
+        "This script resets all permissions for applications.\nIt revokes all previously granted permissions, enhancing privacy and security by ensuring no application has unauthorized access to system services or user data."
+       ],
+       "code": "if ! command -v 'tccutil' &> /dev/null; then\n    echo 'Skipping because \"tccutil\" is not found.'\nelse\n    declare serviceId='All'\ndeclare reset_output reset_exit_code\n{\n    reset_output=$(tccutil reset \"$serviceId\" 2>&1)\n    reset_exit_code=$?\n}\nif [ $reset_exit_code -eq 0 ]; then\n    echo \"Successfully reset permissions for \\\"${serviceId}\\\".\"\nelif [ $reset_exit_code -eq 70 ]; then\n    echo \"Skipping, service ID \\\"${serviceId}\\\" is not supported on your operating system version.\"\nelif [ $reset_exit_code -ne 0 ]; then\n    >&2 echo \"Failed to reset permissions for \\\"${serviceId}\\\". Exit code: $reset_exit_code.\"\n    if [ -n \"$reset_output\" ]; then\n        echo \"Output from \\`tccutil\\`: $reset_output.\"\n    fi\nfi\nfi",
+       "revertCode": ""
+      },
+      {
+       "id": "Clear \"Camera\" permissions",
+       "name": "Clear \"Camera\" permissions",
+       "level": null,
+       "docs": [
+        "This script resets permissions for camera access [1].\nIt ensures no application can access the system camera without explicit user permission, protecting against unauthorized surveillance and data breaches.\n\n[1]: https://archive.ph/2023.11.24-170934/https://developer.apple.com/documentation/devicemanagement/privacypreferencespolicycontrol/services \"PrivacyPreferencesPolicyControl.Services | Apple Developer Documentation | apple.com\""
+       ],
+       "code": "if ! command -v 'tccutil' &> /dev/null; then\n    echo 'Skipping because \"tccutil\" is not found.'\nelse\n    declare serviceId='Camera'\ndeclare reset_output reset_exit_code\n{\n    reset_output=$(tccutil reset \"$serviceId\" 2>&1)\n    reset_exit_code=$?\n}\nif [ $reset_exit_code -eq 0 ]; then\n    echo \"Successfully reset permissions for \\\"${serviceId}\\\".\"\nelif [ $reset_exit_code -eq 70 ]; then\n    echo \"Skipping, service ID \\\"${serviceId}\\\" is not supported on your operating system version.\"\nelif [ $reset_exit_code -ne 0 ]; then\n    >&2 echo \"Failed to reset permissions for \\\"${serviceId}\\\". Exit code: $reset_exit_code.\"\n    if [ -n \"$reset_output\" ]; then\n        echo \"Output from \\`tccutil\\`: $reset_output.\"\n    fi\nfi\nfi",
+       "revertCode": ""
+      },
+      {
+       "id": "Clear \"Microphone\" permissions",
+       "name": "Clear \"Microphone\" permissions",
+       "level": null,
+       "docs": [
+        "This script resets permissions for microphone access [1].\nIt revokes all granted access to the microphone, protecting against eavesdropping and unauthorized audio recording by applications.\n\n[1]: https://archive.ph/2023.11.24-170934/https://developer.apple.com/documentation/devicemanagement/privacypreferencespolicycontrol/services \"PrivacyPreferencesPolicyControl.Services | Apple Developer Documentation | apple.com\""
+       ],
+       "code": "if ! command -v 'tccutil' &> /dev/null; then\n    echo 'Skipping because \"tccutil\" is not found.'\nelse\n    declare serviceId='Microphone'\ndeclare reset_output reset_exit_code\n{\n    reset_output=$(tccutil reset \"$serviceId\" 2>&1)\n    reset_exit_code=$?\n}\nif [ $reset_exit_code -eq 0 ]; then\n    echo \"Successfully reset permissions for \\\"${serviceId}\\\".\"\nelif [ $reset_exit_code -eq 70 ]; then\n    echo \"Skipping, service ID \\\"${serviceId}\\\" is not supported on your operating system version.\"\nelif [ $reset_exit_code -ne 0 ]; then\n    >&2 echo \"Failed to reset permissions for \\\"${serviceId}\\\". Exit code: $reset_exit_code.\"\n    if [ -n \"$reset_output\" ]; then\n        echo \"Output from \\`tccutil\\`: $reset_output.\"\n    fi\nfi\nfi",
+       "revertCode": ""
+      },
+      {
+       "id": "Clear \"Accessibility\" permissions",
+       "name": "Clear \"Accessibility\" permissions",
+       "level": null,
+       "docs": [
+        "This script resets permissions for accessibility features [1].\nIt revokes application access to accessibility services, preventing misuse and ensuring these features are used only with user consent.\n\n[1]: https://archive.ph/2023.11.24-170934/https://developer.apple.com/documentation/devicemanagement/privacypreferencespolicycontrol/services \"PrivacyPreferencesPolicyControl.Services | Apple Developer Documentation | apple.com\""
+       ],
+       "code": "if ! command -v 'tccutil' &> /dev/null; then\n    echo 'Skipping because \"tccutil\" is not found.'\nelse\n    declare serviceId='Accessibility'\ndeclare reset_output reset_exit_code\n{\n    reset_output=$(tccutil reset \"$serviceId\" 2>&1)\n    reset_exit_code=$?\n}\nif [ $reset_exit_code -eq 0 ]; then\n    echo \"Successfully reset permissions for \\\"${serviceId}\\\".\"\nelif [ $reset_exit_code -eq 70 ]; then\n    echo \"Skipping, service ID \\\"${serviceId}\\\" is not supported on your operating system version.\"\nelif [ $reset_exit_code -ne 0 ]; then\n    >&2 echo \"Failed to reset permissions for \\\"${serviceId}\\\". Exit code: $reset_exit_code.\"\n    if [ -n \"$reset_output\" ]; then\n        echo \"Output from \\`tccutil\\`: $reset_output.\"\n    fi\nfi\nfi",
+       "revertCode": ""
+      },
+      {
+       "id": "Clear \"Screen Capture\" permissions",
+       "name": "Clear \"Screen Capture\" permissions",
+       "level": null,
+       "docs": [
+        "This script resets permissions for screen capture [1].\nIt ensures applications cannot capture screen content without user authorization, protecting sensitive information displayed on the screen.\n\n[1]: https://archive.ph/2023.11.24-170934/https://developer.apple.com/documentation/devicemanagement/privacypreferencespolicycontrol/services \"PrivacyPreferencesPolicyControl.Services | Apple Developer Documentation | apple.com\""
+       ],
+       "code": "if ! command -v 'tccutil' &> /dev/null; then\n    echo 'Skipping because \"tccutil\" is not found.'\nelse\n    declare serviceId='ScreenCapture'\ndeclare reset_output reset_exit_code\n{\n    reset_output=$(tccutil reset \"$serviceId\" 2>&1)\n    reset_exit_code=$?\n}\nif [ $reset_exit_code -eq 0 ]; then\n    echo \"Successfully reset permissions for \\\"${serviceId}\\\".\"\nelif [ $reset_exit_code -eq 70 ]; then\n    echo \"Skipping, service ID \\\"${serviceId}\\\" is not supported on your operating system version.\"\nelif [ $reset_exit_code -ne 0 ]; then\n    >&2 echo \"Failed to reset permissions for \\\"${serviceId}\\\". Exit code: $reset_exit_code.\"\n    if [ -n \"$reset_output\" ]; then\n        echo \"Output from \\`tccutil\\`: $reset_output.\"\n    fi\nfi\nfi",
+       "revertCode": ""
+      },
+      {
+       "id": "Clear \"Reminders\" permissions",
+       "name": "Clear \"Reminders\" permissions",
+       "level": null,
+       "docs": [
+        "This script resets permissions for accessing reminders information managed by the Reminders app [1].\nIt ensures applications cannot access or modify reminders data without explicit user permission, maintaining the privacy of personal reminders.\n\n[1]: https://archive.ph/2023.11.24-170934/https://developer.apple.com/documentation/devicemanagement/privacypreferencespolicycontrol/services \"PrivacyPreferencesPolicyControl.Services | Apple Developer Documentation | apple.com\""
+       ],
+       "code": "if ! command -v 'tccutil' &> /dev/null; then\n    echo 'Skipping because \"tccutil\" is not found.'\nelse\n    declare serviceId='Reminders'\ndeclare reset_output reset_exit_code\n{\n    reset_output=$(tccutil reset \"$serviceId\" 2>&1)\n    reset_exit_code=$?\n}\nif [ $reset_exit_code -eq 0 ]; then\n    echo \"Successfully reset permissions for \\\"${serviceId}\\\".\"\nelif [ $reset_exit_code -eq 70 ]; then\n    echo \"Skipping, service ID \\\"${serviceId}\\\" is not supported on your operating system version.\"\nelif [ $reset_exit_code -ne 0 ]; then\n    >&2 echo \"Failed to reset permissions for \\\"${serviceId}\\\". Exit code: $reset_exit_code.\"\n    if [ -n \"$reset_output\" ]; then\n        echo \"Output from \\`tccutil\\`: $reset_output.\"\n    fi\nfi\nfi",
+       "revertCode": ""
+      },
+      {
+       "id": "Clear \"Photos\" permissions",
+       "name": "Clear \"Photos\" permissions",
+       "level": null,
+       "docs": [
+        "This script resets permissions for accessing the pictures managed by the Photos app [1].\nIt revokes all permissions granted to applications, safeguarding personal photos and media from unauthorized access.\n\n[1]: https://archive.ph/2023.11.24-170934/https://developer.apple.com/documentation/devicemanagement/privacypreferencespolicycontrol/services \"PrivacyPreferencesPolicyControl.Services | Apple Developer Documentation | apple.com\""
+       ],
+       "code": "if ! command -v 'tccutil' &> /dev/null; then\n    echo 'Skipping because \"tccutil\" is not found.'\nelse\n    declare serviceId='Photos'\ndeclare reset_output reset_exit_code\n{\n    reset_output=$(tccutil reset \"$serviceId\" 2>&1)\n    reset_exit_code=$?\n}\nif [ $reset_exit_code -eq 0 ]; then\n    echo \"Successfully reset permissions for \\\"${serviceId}\\\".\"\nelif [ $reset_exit_code -eq 70 ]; then\n    echo \"Skipping, service ID \\\"${serviceId}\\\" is not supported on your operating system version.\"\nelif [ $reset_exit_code -ne 0 ]; then\n    >&2 echo \"Failed to reset permissions for \\\"${serviceId}\\\". Exit code: $reset_exit_code.\"\n    if [ -n \"$reset_output\" ]; then\n        echo \"Output from \\`tccutil\\`: $reset_output.\"\n    fi\nfi\nfi",
+       "revertCode": ""
+      },
+      {
+       "id": "Clear \"Calendar\" permissions",
+       "name": "Clear \"Calendar\" permissions",
+       "level": null,
+       "docs": [
+        "This script resets permissions for accessing the calendar information managed by the Calendar app [1].\nIt ensures that applications cannot access calendar data without user consent, protecting personal and sensitive calendar information.\n\n[1]: https://archive.ph/2023.11.24-170934/https://developer.apple.com/documentation/devicemanagement/privacypreferencespolicycontrol/services \"PrivacyPreferencesPolicyControl.Services | Apple Developer Documentation | apple.com\""
+       ],
+       "code": "if ! command -v 'tccutil' &> /dev/null; then\n    echo 'Skipping because \"tccutil\" is not found.'\nelse\n    declare serviceId='Calendar'\ndeclare reset_output reset_exit_code\n{\n    reset_output=$(tccutil reset \"$serviceId\" 2>&1)\n    reset_exit_code=$?\n}\nif [ $reset_exit_code -eq 0 ]; then\n    echo \"Successfully reset permissions for \\\"${serviceId}\\\".\"\nelif [ $reset_exit_code -eq 70 ]; then\n    echo \"Skipping, service ID \\\"${serviceId}\\\" is not supported on your operating system version.\"\nelif [ $reset_exit_code -ne 0 ]; then\n    >&2 echo \"Failed to reset permissions for \\\"${serviceId}\\\". Exit code: $reset_exit_code.\"\n    if [ -n \"$reset_output\" ]; then\n        echo \"Output from \\`tccutil\\`: $reset_output.\"\n    fi\nfi\nfi",
+       "revertCode": ""
+      },
+      {
+       "id": "Clear \"Full Disk Access\" permissions",
+       "name": "Clear \"Full Disk Access\" permissions",
+       "level": null,
+       "docs": [
+        "This script resets permissions for full disk access.\nFull disk access allows the application access to all protected files, including system administration files [1].\nIt revokes broad file access from applications, significantly reducing the risk of data exposure and enhancing overall system security.\n\n[1]: https://archive.ph/2023.11.24-170934/https://developer.apple.com/documentation/devicemanagement/privacypreferencespolicycontrol/services \"PrivacyPreferencesPolicyControl.Services | Apple Developer Documentation | apple.com\""
+       ],
+       "code": "if ! command -v 'tccutil' &> /dev/null; then\n    echo 'Skipping because \"tccutil\" is not found.'\nelse\n    declare serviceId='SystemPolicyAllFiles'\ndeclare reset_output reset_exit_code\n{\n    reset_output=$(tccutil reset \"$serviceId\" 2>&1)\n    reset_exit_code=$?\n}\nif [ $reset_exit_code -eq 0 ]; then\n    echo \"Successfully reset permissions for \\\"${serviceId}\\\".\"\nelif [ $reset_exit_code -eq 70 ]; then\n    echo \"Skipping, service ID \\\"${serviceId}\\\" is not supported on your operating system version.\"\nelif [ $reset_exit_code -ne 0 ]; then\n    >&2 echo \"Failed to reset permissions for \\\"${serviceId}\\\". Exit code: $reset_exit_code.\"\n    if [ -n \"$reset_output\" ]; then\n        echo \"Output from \\`tccutil\\`: $reset_output.\"\n    fi\nfi\nfi",
+       "revertCode": ""
+      },
+      {
+       "id": "Clear \"Contacts\" permissions",
+       "name": "Clear \"Contacts\" permissions",
+       "level": null,
+       "docs": [
+        "This script resets permissions for accessing contacts.\nThe contact information managed by the Contacts app [1].\nIt ensures that applications cannot access the user's contact list without explicit permission, maintaining the confidentiality of personal contacts.\n\n[1]: https://archive.ph/2023.11.24-170934/https://developer.apple.com/documentation/devicemanagement/privacypreferencespolicycontrol/services \"PrivacyPreferencesPolicyControl.Services | Apple Developer Documentation | apple.com\""
+       ],
+       "code": "if ! command -v 'tccutil' &> /dev/null; then\n    echo 'Skipping because \"tccutil\" is not found.'\nelse\n    declare serviceId='AddressBook'\ndeclare reset_output reset_exit_code\n{\n    reset_output=$(tccutil reset \"$serviceId\" 2>&1)\n    reset_exit_code=$?\n}\nif [ $reset_exit_code -eq 0 ]; then\n    echo \"Successfully reset permissions for \\\"${serviceId}\\\".\"\nelif [ $reset_exit_code -eq 70 ]; then\n    echo \"Skipping, service ID \\\"${serviceId}\\\" is not supported on your operating system version.\"\nelif [ $reset_exit_code -ne 0 ]; then\n    >&2 echo \"Failed to reset permissions for \\\"${serviceId}\\\". Exit code: $reset_exit_code.\"\n    if [ -n \"$reset_output\" ]; then\n        echo \"Output from \\`tccutil\\`: $reset_output.\"\n    fi\nfi\nfi",
+       "revertCode": ""
+      },
+      {
+       "id": "Clear \"Desktop Folder\" permissions",
+       "name": "Clear \"Desktop Folder\" permissions",
+       "level": null,
+       "docs": [
+        "This script resets permissions for accessing the Desktop folder [1].\nIt revokes application access to files on the desktop, protecting personal and work-related documents from unauthorized access.\n\n[1]: https://archive.ph/2023.11.24-170934/https://developer.apple.com/documentation/devicemanagement/privacypreferencespolicycontrol/services \"PrivacyPreferencesPolicyControl.Services | Apple Developer Documentation | apple.com\""
+       ],
+       "code": "if ! command -v 'tccutil' &> /dev/null; then\n    echo 'Skipping because \"tccutil\" is not found.'\nelse\n    declare serviceId='SystemPolicyDesktopFolder'\ndeclare reset_output reset_exit_code\n{\n    reset_output=$(tccutil reset \"$serviceId\" 2>&1)\n    reset_exit_code=$?\n}\nif [ $reset_exit_code -eq 0 ]; then\n    echo \"Successfully reset permissions for \\\"${serviceId}\\\".\"\nelif [ $reset_exit_code -eq 70 ]; then\n    echo \"Skipping, service ID \\\"${serviceId}\\\" is not supported on your operating system version.\"\nelif [ $reset_exit_code -ne 0 ]; then\n    >&2 echo \"Failed to reset permissions for \\\"${serviceId}\\\". Exit code: $reset_exit_code.\"\n    if [ -n \"$reset_output\" ]; then\n        echo \"Output from \\`tccutil\\`: $reset_output.\"\n    fi\nfi\nfi",
+       "revertCode": ""
+      },
+      {
+       "id": "Clear \"Documents Folder\" permissions",
+       "name": "Clear \"Documents Folder\" permissions",
+       "level": null,
+       "docs": [
+        "This script resets permissions for accessing the Documents folder [1].\nIt prevents applications from accessing files in this folder without user consent, safeguarding important and private documents.\n\n[1]: https://archive.ph/2023.11.24-170934/https://developer.apple.com/documentation/devicemanagement/privacypreferencespolicycontrol/services \"PrivacyPreferencesPolicyControl.Services | Apple Developer Documentation | apple.com\""
+       ],
+       "code": "if ! command -v 'tccutil' &> /dev/null; then\n    echo 'Skipping because \"tccutil\" is not found.'\nelse\n    declare serviceId='SystemPolicyDocumentsFolder'\ndeclare reset_output reset_exit_code\n{\n    reset_output=$(tccutil reset \"$serviceId\" 2>&1)\n    reset_exit_code=$?\n}\nif [ $reset_exit_code -eq 0 ]; then\n    echo \"Successfully reset permissions for \\\"${serviceId}\\\".\"\nelif [ $reset_exit_code -eq 70 ]; then\n    echo \"Skipping, service ID \\\"${serviceId}\\\" is not supported on your operating system version.\"\nelif [ $reset_exit_code -ne 0 ]; then\n    >&2 echo \"Failed to reset permissions for \\\"${serviceId}\\\". Exit code: $reset_exit_code.\"\n    if [ -n \"$reset_output\" ]; then\n        echo \"Output from \\`tccutil\\`: $reset_output.\"\n    fi\nfi\nfi",
+       "revertCode": ""
+      },
+      {
+       "id": "Clear \"Downloads Folder\" permissions",
+       "name": "Clear \"Downloads Folder\" permissions",
+       "level": null,
+       "docs": [
+        "This script resets permissions for accessing the Downloads folder [1].\nIt ensures that applications cannot access downloaded files without user authorization, protecting downloaded content from misuse.\n\n[1]: https://archive.ph/2023.11.24-170934/https://developer.apple.com/documentation/devicemanagement/privacypreferencespolicycontrol/services \"PrivacyPreferencesPolicyControl.Services | Apple Developer Documentation | apple.com\""
+       ],
+       "code": "if ! command -v 'tccutil' &> /dev/null; then\n    echo 'Skipping because \"tccutil\" is not found.'\nelse\n    declare serviceId='SystemPolicyDownloadsFolder'\ndeclare reset_output reset_exit_code\n{\n    reset_output=$(tccutil reset \"$serviceId\" 2>&1)\n    reset_exit_code=$?\n}\nif [ $reset_exit_code -eq 0 ]; then\n    echo \"Successfully reset permissions for \\\"${serviceId}\\\".\"\nelif [ $reset_exit_code -eq 70 ]; then\n    echo \"Skipping, service ID \\\"${serviceId}\\\" is not supported on your operating system version.\"\nelif [ $reset_exit_code -ne 0 ]; then\n    >&2 echo \"Failed to reset permissions for \\\"${serviceId}\\\". Exit code: $reset_exit_code.\"\n    if [ -n \"$reset_output\" ]; then\n        echo \"Output from \\`tccutil\\`: $reset_output.\"\n    fi\nfi\nfi",
+       "revertCode": ""
+      },
+      {
+       "id": "Clear \"Apple Events\" permissions",
+       "name": "Clear \"Apple Events\" permissions",
+       "level": null,
+       "docs": [
+        "This script resets permissions for Apple Events [1].\nIt revokes permissions for applications to send restricted Apple Events to other processes [1], enhancing privacy and security.\n\n[1]: https://archive.ph/2023.11.24-170934/https://developer.apple.com/documentation/devicemanagement/privacypreferencespolicycontrol/services \"PrivacyPreferencesPolicyControl.Services | Apple Developer Documentation | apple.com\""
+       ],
+       "code": "if ! command -v 'tccutil' &> /dev/null; then\n    echo 'Skipping because \"tccutil\" is not found.'\nelse\n    declare serviceId='AppleEvents'\ndeclare reset_output reset_exit_code\n{\n    reset_output=$(tccutil reset \"$serviceId\" 2>&1)\n    reset_exit_code=$?\n}\nif [ $reset_exit_code -eq 0 ]; then\n    echo \"Successfully reset permissions for \\\"${serviceId}\\\".\"\nelif [ $reset_exit_code -eq 70 ]; then\n    echo \"Skipping, service ID \\\"${serviceId}\\\" is not supported on your operating system version.\"\nelif [ $reset_exit_code -ne 0 ]; then\n    >&2 echo \"Failed to reset permissions for \\\"${serviceId}\\\". Exit code: $reset_exit_code.\"\n    if [ -n \"$reset_output\" ]; then\n        echo \"Output from \\`tccutil\\`: $reset_output.\"\n    fi\nfi\nfi",
+       "revertCode": ""
+      },
+      {
+       "id": "Clear \"File Provider Presence\" permissions",
+       "name": "Clear \"File Provider Presence\" permissions",
+       "level": null,
+       "docs": [
+        "This script resets permissions for File Provider Presence [1].\nIt revokes the ability of File Provider applications to know when the user is accessing their managed files [1], enhancing user privacy.\n\n[1]: https://archive.ph/2023.11.24-170934/https://developer.apple.com/documentation/devicemanagement/privacypreferencespolicycontrol/services \"PrivacyPreferencesPolicyControl.Services | Apple Developer Documentation | apple.com\""
+       ],
+       "code": "if ! command -v 'tccutil' &> /dev/null; then\n    echo 'Skipping because \"tccutil\" is not found.'\nelse\n    declare serviceId='FileProviderPresence'\ndeclare reset_output reset_exit_code\n{\n    reset_output=$(tccutil reset \"$serviceId\" 2>&1)\n    reset_exit_code=$?\n}\nif [ $reset_exit_code -eq 0 ]; then\n    echo \"Successfully reset permissions for \\\"${serviceId}\\\".\"\nelif [ $reset_exit_code -eq 70 ]; then\n    echo \"Skipping, service ID \\\"${serviceId}\\\" is not supported on your operating system version.\"\nelif [ $reset_exit_code -ne 0 ]; then\n    >&2 echo \"Failed to reset permissions for \\\"${serviceId}\\\". Exit code: $reset_exit_code.\"\n    if [ -n \"$reset_output\" ]; then\n        echo \"Output from \\`tccutil\\`: $reset_output.\"\n    fi\nfi\nfi",
+       "revertCode": ""
+      },
+      {
+       "id": "Clear \"Listen Events\" permissions",
+       "name": "Clear \"Listen Events\" permissions",
+       "level": null,
+       "docs": [
+        "This script resets \"ListenEvent\" permissions [1].\nIt revokes application access to listen to system events [1], preventing unauthorized monitoring of user interactions with the system.\n\n[1]: https://archive.ph/2023.11.24-170934/https://developer.apple.com/documentation/devicemanagement/privacypreferencespolicycontrol/services \"PrivacyPreferencesPolicyControl.Services | Apple Developer Documentation | apple.com\""
+       ],
+       "code": "if ! command -v 'tccutil' &> /dev/null; then\n    echo 'Skipping because \"tccutil\" is not found.'\nelse\n    declare serviceId='ListenEvent'\ndeclare reset_output reset_exit_code\n{\n    reset_output=$(tccutil reset \"$serviceId\" 2>&1)\n    reset_exit_code=$?\n}\nif [ $reset_exit_code -eq 0 ]; then\n    echo \"Successfully reset permissions for \\\"${serviceId}\\\".\"\nelif [ $reset_exit_code -eq 70 ]; then\n    echo \"Skipping, service ID \\\"${serviceId}\\\" is not supported on your operating system version.\"\nelif [ $reset_exit_code -ne 0 ]; then\n    >&2 echo \"Failed to reset permissions for \\\"${serviceId}\\\". Exit code: $reset_exit_code.\"\n    if [ -n \"$reset_output\" ]; then\n        echo \"Output from \\`tccutil\\`: $reset_output.\"\n    fi\nfi\nfi",
+       "revertCode": ""
+      },
+      {
+       "id": "Clear \"Media Library\" permissions",
+       "name": "Clear \"Media Library\" permissions",
+       "level": null,
+       "docs": [
+        "This script resets permissions for accessing the Media Library [1].\nIt ensures that applications cannot access Apple Music, music and video activity, and the media library [1] without user consent.\n\n[1]: https://archive.ph/2023.11.24-170934/https://developer.apple.com/documentation/devicemanagement/privacypreferencespolicycontrol/services \"PrivacyPreferencesPolicyControl.Services | Apple Developer Documentation | apple.com\""
+       ],
+       "code": "if ! command -v 'tccutil' &> /dev/null; then\n    echo 'Skipping because \"tccutil\" is not found.'\nelse\n    declare serviceId='MediaLibrary'\ndeclare reset_output reset_exit_code\n{\n    reset_output=$(tccutil reset \"$serviceId\" 2>&1)\n    reset_exit_code=$?\n}\nif [ $reset_exit_code -eq 0 ]; then\n    echo \"Successfully reset permissions for \\\"${serviceId}\\\".\"\nelif [ $reset_exit_code -eq 70 ]; then\n    echo \"Skipping, service ID \\\"${serviceId}\\\" is not supported on your operating system version.\"\nelif [ $reset_exit_code -ne 0 ]; then\n    >&2 echo \"Failed to reset permissions for \\\"${serviceId}\\\". Exit code: $reset_exit_code.\"\n    if [ -n \"$reset_output\" ]; then\n        echo \"Output from \\`tccutil\\`: $reset_output.\"\n    fi\nfi\nfi",
+       "revertCode": ""
+      },
+      {
+       "id": "Clear \"Post Event\" permissions",
+       "name": "Clear \"Post Event\" permissions",
+       "level": null,
+       "docs": [
+        "This script resets permissions for sending \"PostEvent\" [1].\nIt prevents applications from using CoreGraphics APIs to send system events [1], safeguarding against potential misuse.\n\n[1]: https://archive.ph/2023.11.24-170934/https://developer.apple.com/documentation/devicemanagement/privacypreferencespolicycontrol/services \"PrivacyPreferencesPolicyControl.Services | Apple Developer Documentation | apple.com\""
+       ],
+       "code": "if ! command -v 'tccutil' &> /dev/null; then\n    echo 'Skipping because \"tccutil\" is not found.'\nelse\n    declare serviceId='PostEvent'\ndeclare reset_output reset_exit_code\n{\n    reset_output=$(tccutil reset \"$serviceId\" 2>&1)\n    reset_exit_code=$?\n}\nif [ $reset_exit_code -eq 0 ]; then\n    echo \"Successfully reset permissions for \\\"${serviceId}\\\".\"\nelif [ $reset_exit_code -eq 70 ]; then\n    echo \"Skipping, service ID \\\"${serviceId}\\\" is not supported on your operating system version.\"\nelif [ $reset_exit_code -ne 0 ]; then\n    >&2 echo \"Failed to reset permissions for \\\"${serviceId}\\\". Exit code: $reset_exit_code.\"\n    if [ -n \"$reset_output\" ]; then\n        echo \"Output from \\`tccutil\\`: $reset_output.\"\n    fi\nfi\nfi",
+       "revertCode": ""
+      },
+      {
+       "id": "Clear \"Speech Recognition\" permissions",
+       "name": "Clear \"Speech Recognition\" permissions",
+       "level": "strict",
+       "docs": [
+        "This script resets permissions for using Speech Recognition [1].\nIt revokes application access to the speech recognition facility and sending speech data to Apple [1], protecting user privacy.\n\n[1]: https://archive.ph/2023.11.24-170934/https://developer.apple.com/documentation/devicemanagement/privacypreferencespolicycontrol/services \"PrivacyPreferencesPolicyControl.Services | Apple Developer Documentation | apple.com\""
+       ],
+       "code": "if ! command -v 'tccutil' &> /dev/null; then\n    echo 'Skipping because \"tccutil\" is not found.'\nelse\n    declare serviceId='SpeechRecognition'\ndeclare reset_output reset_exit_code\n{\n    reset_output=$(tccutil reset \"$serviceId\" 2>&1)\n    reset_exit_code=$?\n}\nif [ $reset_exit_code -eq 0 ]; then\n    echo \"Successfully reset permissions for \\\"${serviceId}\\\".\"\nelif [ $reset_exit_code -eq 70 ]; then\n    echo \"Skipping, service ID \\\"${serviceId}\\\" is not supported on your operating system version.\"\nelif [ $reset_exit_code -ne 0 ]; then\n    >&2 echo \"Failed to reset permissions for \\\"${serviceId}\\\". Exit code: $reset_exit_code.\"\n    if [ -n \"$reset_output\" ]; then\n        echo \"Output from \\`tccutil\\`: $reset_output.\"\n    fi\nfi\nfi",
+       "revertCode": ""
+      },
+      {
+       "id": "Clear \"App Modification\" permissions",
+       "name": "Clear \"App Modification\" permissions",
+       "level": null,
+       "docs": [
+        "This script resets permissions for modifying other apps [1].\nIt prevents applications from updating or deleting other apps [1], maintaining system integrity and user control.\n\n[1]: https://archive.ph/2023.11.24-170934/https://developer.apple.com/documentation/devicemanagement/privacypreferencespolicycontrol/services \"PrivacyPreferencesPolicyControl.Services | Apple Developer Documentation | apple.com\""
+       ],
+       "code": "if ! command -v 'tccutil' &> /dev/null; then\n    echo 'Skipping because \"tccutil\" is not found.'\nelse\n    declare serviceId='SystemPolicyAppBundles'\ndeclare reset_output reset_exit_code\n{\n    reset_output=$(tccutil reset \"$serviceId\" 2>&1)\n    reset_exit_code=$?\n}\nif [ $reset_exit_code -eq 0 ]; then\n    echo \"Successfully reset permissions for \\\"${serviceId}\\\".\"\nelif [ $reset_exit_code -eq 70 ]; then\n    echo \"Skipping, service ID \\\"${serviceId}\\\" is not supported on your operating system version.\"\nelif [ $reset_exit_code -ne 0 ]; then\n    >&2 echo \"Failed to reset permissions for \\\"${serviceId}\\\". Exit code: $reset_exit_code.\"\n    if [ -n \"$reset_output\" ]; then\n        echo \"Output from \\`tccutil\\`: $reset_output.\"\n    fi\nfi\nfi",
+       "revertCode": ""
+      },
+      {
+       "id": "Clear \"Application Data\" permissions",
+       "name": "Clear \"Application Data\" permissions",
+       "level": null,
+       "docs": [
+        "This script resets permissions for accessing application data [1].\nIt revokes application access to specific application data, enhancing privacy and data security.\n\n[1]: https://archive.ph/2023.11.24-170934/https://developer.apple.com/documentation/devicemanagement/privacypreferencespolicycontrol/services \"PrivacyPreferencesPolicyControl.Services | Apple Developer Documentation | apple.com\""
+       ],
+       "code": "if ! command -v 'tccutil' &> /dev/null; then\n    echo 'Skipping because \"tccutil\" is not found.'\nelse\n    declare serviceId='SystemPolicyAppData'\ndeclare reset_output reset_exit_code\n{\n    reset_output=$(tccutil reset \"$serviceId\" 2>&1)\n    reset_exit_code=$?\n}\nif [ $reset_exit_code -eq 0 ]; then\n    echo \"Successfully reset permissions for \\\"${serviceId}\\\".\"\nelif [ $reset_exit_code -eq 70 ]; then\n    echo \"Skipping, service ID \\\"${serviceId}\\\" is not supported on your operating system version.\"\nelif [ $reset_exit_code -ne 0 ]; then\n    >&2 echo \"Failed to reset permissions for \\\"${serviceId}\\\". Exit code: $reset_exit_code.\"\n    if [ -n \"$reset_output\" ]; then\n        echo \"Output from \\`tccutil\\`: $reset_output.\"\n    fi\nfi\nfi",
+       "revertCode": ""
+      },
+      {
+       "id": "Clear \"Network Volumes\" permissions",
+       "name": "Clear \"Network Volumes\" permissions",
+       "level": null,
+       "docs": [
+        "This script resets permissions for accessing files on network volumes [1].\nIt ensures applications cannot access network files without user authorization.\n\n[1]: https://archive.ph/2023.11.24-170934/https://developer.apple.com/documentation/devicemanagement/privacypreferencespolicycontrol/services \"PrivacyPreferencesPolicyControl.Services | Apple Developer Documentation | apple.com\""
+       ],
+       "code": "if ! command -v 'tccutil' &> /dev/null; then\n    echo 'Skipping because \"tccutil\" is not found.'\nelse\n    declare serviceId='SystemPolicyNetworkVolumes'\ndeclare reset_output reset_exit_code\n{\n    reset_output=$(tccutil reset \"$serviceId\" 2>&1)\n    reset_exit_code=$?\n}\nif [ $reset_exit_code -eq 0 ]; then\n    echo \"Successfully reset permissions for \\\"${serviceId}\\\".\"\nelif [ $reset_exit_code -eq 70 ]; then\n    echo \"Skipping, service ID \\\"${serviceId}\\\" is not supported on your operating system version.\"\nelif [ $reset_exit_code -ne 0 ]; then\n    >&2 echo \"Failed to reset permissions for \\\"${serviceId}\\\". Exit code: $reset_exit_code.\"\n    if [ -n \"$reset_output\" ]; then\n        echo \"Output from \\`tccutil\\`: $reset_output.\"\n    fi\nfi\nfi",
+       "revertCode": ""
+      },
+      {
+       "id": "Clear \"Removable Volumes\" permissions",
+       "name": "Clear \"Removable Volumes\" permissions",
+       "level": null,
+       "docs": [
+        "This script resets permissions for accessing files on removable volumes [1].\nIt protects data on external drives from unauthorized application access.\n\n[1]: https://archive.ph/2023.11.24-170934/https://developer.apple.com/documentation/devicemanagement/privacypreferencespolicycontrol/services \"PrivacyPreferencesPolicyControl.Services | Apple Developer Documentation | apple.com\""
+       ],
+       "code": "if ! command -v 'tccutil' &> /dev/null; then\n    echo 'Skipping because \"tccutil\" is not found.'\nelse\n    declare serviceId='SystemPolicyRemovableVolumes'\ndeclare reset_output reset_exit_code\n{\n    reset_output=$(tccutil reset \"$serviceId\" 2>&1)\n    reset_exit_code=$?\n}\nif [ $reset_exit_code -eq 0 ]; then\n    echo \"Successfully reset permissions for \\\"${serviceId}\\\".\"\nelif [ $reset_exit_code -eq 70 ]; then\n    echo \"Skipping, service ID \\\"${serviceId}\\\" is not supported on your operating system version.\"\nelif [ $reset_exit_code -ne 0 ]; then\n    >&2 echo \"Failed to reset permissions for \\\"${serviceId}\\\". Exit code: $reset_exit_code.\"\n    if [ -n \"$reset_output\" ]; then\n        echo \"Output from \\`tccutil\\`: $reset_output.\"\n    fi\nfi\nfi",
+       "revertCode": ""
+      },
+      {
+       "id": "Clear \"System Administration Files\" permissions",
+       "name": "Clear \"System Administration Files\" permissions",
+       "level": null,
+       "docs": [
+        "This script resets permissions for accessing system administration files [1].\nIt enhances system security by restricting application access to critical system files.\n\n[1]: https://archive.ph/2023.11.24-170934/https://developer.apple.com/documentation/devicemanagement/privacypreferencespolicycontrol/services \"PrivacyPreferencesPolicyControl.Services | Apple Developer Documentation | apple.com\""
+       ],
+       "code": "if ! command -v 'tccutil' &> /dev/null; then\n    echo 'Skipping because \"tccutil\" is not found.'\nelse\n    declare serviceId='SystemPolicySysAdminFiles'\ndeclare reset_output reset_exit_code\n{\n    reset_output=$(tccutil reset \"$serviceId\" 2>&1)\n    reset_exit_code=$?\n}\nif [ $reset_exit_code -eq 0 ]; then\n    echo \"Successfully reset permissions for \\\"${serviceId}\\\".\"\nelif [ $reset_exit_code -eq 70 ]; then\n    echo \"Skipping, service ID \\\"${serviceId}\\\" is not supported on your operating system version.\"\nelif [ $reset_exit_code -ne 0 ]; then\n    >&2 echo \"Failed to reset permissions for \\\"${serviceId}\\\". Exit code: $reset_exit_code.\"\n    if [ -n \"$reset_output\" ]; then\n        echo \"Output from \\`tccutil\\`: $reset_output.\"\n    fi\nfi\nfi",
+       "revertCode": ""
+      }
+     ]
+    }
+   ],
+   "scripts": [
+    {
+     "id": "Clear CUPS printer job cache",
+     "name": "Clear CUPS printer job cache",
+     "level": "strict",
+     "docs": [],
+     "code": "sudo rm -rfv /var/spool/cups/c0*\nsudo rm -rfv /var/spool/cups/tmp/*\nsudo rm -rfv /var/spool/cups/cache/job.cache*",
+     "revertCode": null
+    },
+    {
+     "id": "Empty trash on all volumes",
+     "name": "Empty trash on all volumes",
+     "level": "strict",
+     "docs": [],
+     "code": "# on all mounted volumes\nsudo rm -rfv /Volumes/*/.Trashes/* &>/dev/null\n# on main HDD\nsudo rm -rfv ~/.Trash/* &>/dev/null",
+     "revertCode": null
+    },
+    {
+     "id": "Clear system cache",
+     "name": "Clear system cache",
+     "level": "strict",
+     "docs": [],
+     "code": "sudo rm -rfv /Library/Caches/* &>/dev/null\nsudo rm -rfv /System/Library/Caches/* &>/dev/null\nsudo rm -rfv ~/Library/Caches/* &>/dev/null",
+     "revertCode": null
+    },
+    {
+     "id": "Clear Xcode's derived data and archives",
+     "name": "Clear Xcode's derived data and archives",
+     "level": "strict",
+     "docs": [],
+     "code": "rm -rfv ~/Library/Developer/Xcode/DerivedData/* &>/dev/null\nrm -rfv ~/Library/Developer/Xcode/Archives/* &>/dev/null\nrm -rfv ~/Library/Developer/Xcode/iOS Device Logs/* &>/dev/null",
+     "revertCode": null
+    },
+    {
+     "id": "Clear DNS cache",
+     "name": "Clear DNS cache",
+     "level": "standard",
+     "docs": [],
+     "code": "sudo dscacheutil -flushcache\nsudo killall -HUP mDNSResponder",
+     "revertCode": null
+    },
+    {
+     "id": "Clear inactive memory",
+     "name": "Clear inactive memory",
+     "level": "standard",
+     "docs": [],
+     "code": "sudo purge",
+     "revertCode": null
+    },
+    {
+     "id": "Remove Guest User",
+     "name": "Remove Guest User",
+     "level": "strict",
+     "docs": [
+      "This script removes the built-in Guest User account from macOS to prevent unauthorized access.\n\nThe Guest User feature lets anyone access your Mac without requiring a password or user account [1].\nGuest users cannot log in remotely and have limited access to system settings [1].\nGuests have limited privileges and cannot change system settings or access encrypted disks (when FileVault is enabled) [1].\nAny files created by a Guest User are stored in a temporary folder, which is deleted when the guest logs out [1].\nDespite these limitations, the Guest account poses privacy and security risks.\n\nRemoving the Guest User improves your privacy and security by:\n\n- Preventing unauthorized physical access to your Mac [2]\n- Eliminating a potential entry point for attackers\n- Restricting system access to only authenticated users [2] [3]\n\nThe U.S. Department of Defense recommends disabling guest access as part of their security guidelines [2] [3]\nThis aligns with the principle that only authorized individuals should have access to system components [3].\n\nRemoving the Guest User eliminates temporary files and configurations, freeing up disk space.\n\nHowever, consider these benefits of keeping Guest User before removing it:\n\n- Lets others temporarily use your Mac without accessing your personal data [4]\n- Helps locate your Mac if lost through the **Find My** app when someone uses Safari as guest [1]\n- Creates an isolated environment where some guest activity is automatically deleted upon logout [1] [4]\n- Useful for organizations needing to provide temporary access [4]\n\n**Note:**\nThis script only removes the Guest User account.\nFor complete guest access removal (including sharing features), use additional related scripts.\n\n> **Caution:**\n> - Removing the Guest User removes the ability to let others use the device without exposing personal data\n> - This disables the ability to locate your Mac through **Find My** when someone uses Safari as guest\n\n### Technical Details\n\nThis script:\n\n- Uses `sysadminctl` with `-deleteUser Guest` to disable the guest account [2]\n  `sysadminctl` is a macOS tool that controls user accounts [2].\n- Runs `fdesetup remove -user Guest` to remove Guest from the FileVault Boot Menu [5] [6] [7].\n  `fdesetup` is a tool to manage FileVault and its users [8].\n  `remove -user` option removes enabled user from FileVault [8].\n- Executes `dscl . delete /Users/Guest` to delete the Guest User directory [9].\n  `dscl` is Directory Service command line utility built-in on macOS [9].\n\n[1]: https://archive.ph/2025.01.12-195712/https://support.apple.com/guide/mac-help/aside/glos8c20ac45/15.0/mac/15.0 \"Guest user - Apple Support | support.apple.com\"\n[2]: https://web.archive.org/web/20241125024856/https://ss64.com/mac/sysadminctl.html \"bg Man Page - macOS - SS64.com | ss64.com\"\n[3]: https://web.archive.org/web/20241125172444/https://www.stigviewer.com/stig/apple_macos_11_big_sur/2021-06-16/finding/V-230823 \"The macOS system must enforce access restrictions. | www.stigviewer.com\"\n[4]: https://web.archive.org/web/20241008165805/https://www.hexnode.com/mobile-device-management/help/script-to-enable-guest-user-on-mac/ \"Script to enable Guest User on Mac | www.hexnode.com\"\n[5]: https://archive.ph/2025.01.12-200100/https://gist.github.com/justinpawela/8a924f36f86bac2b563bf6832eefff25?permalink_comment_id=1893323%23gistcomment-1893323 \"Comment | Disable macOS Guest user account script | gist.github.com\"\n[6]: https://web.archive.org/web/20240301155136/https://www.techradar.com/how-to/macos-1013-high-sierra-problems-how-to-fix-them \"macOS 10.13 High Sierra problems: how to fix them | TechRadar | www.techradar.com\"\n[7]: https://archive.ph/2025.01.12-224816/https://stevenesser.com/posts/macos-cheatsheet/ \"MacOS Cheatsheet | stevenesser.com\"\n[8]: https://web.archive.org/web/20241125030134/https://www.manpagez.com/man/8/fdesetup/ \"man page fdesetup section 8 | www.manpagez.com\"\n[9]: https://web.archive.org/web/20250112224606/https://ss64.com/mac/dscl.html \"dscl Man Page - macOS - SS64.com | ss64.com\""
+     ],
+     "code": "if ! command -v 'sysadminctl' &> /dev/null; then\n    echo 'Skipping because \"sysadminctl\" is not found.'\nelse\n    sudo sysadminctl -deleteUser Guest\nfi\nif ! command -v 'fdesetup' &> /dev/null; then\n    echo 'Skipping because \"fdesetup\" is not found.'\nelse\n    sudo fdesetup remove -user Guest\nfi\nif ! command -v 'dscl' &> /dev/null; then\n    echo 'Skipping because \"dscl\" is not found.'\nelse\n    sudo dscl . delete /Users/Guest\nfi",
+     "revertCode": ""
+    }
+   ]
+  },
+  {
+   "id": "Configure programs",
+   "name": "Configure programs",
+   "docs": [],
+   "categories": [
+    {
+     "id": "Configure Parallels Desktop",
+     "name": "Configure Parallels Desktop",
+     "docs": [
+      "Parallels Desktop for Mac is software providing hardware virtualization for macOS [1].\n\nWhen you use it, it collects and shares your personal data to third parties [2]. Personal\ndata include IP address of your device, your broad geographical location (country, state\n(if applicable), and city) and used product [2].\n\nIt includes third-party advertisements [3] and automatic check for updates [4] by default.\nBoth of these behaviors communicate with online services that reveal personal data about you.\n\n[1]: https://web.archive.org/web/20221012155943/https://en.wikipedia.org/wiki/Parallels_Desktop_for_Mac \"Parallels Desktop for Mac - Wikipedia | en.wikipedia.org\"\n[2]: https://web.archive.org/web/20221012155829/https://www.parallels.com/about/legal/privacy/ \"Privacy Statement | parallels.com\"\n[3]: https://web.archive.org/web/20221012151800/https://kb.parallels.com/114422 \"How do I turn off notifications in Parallels Desktop and Parallels Access? | Knowledge Base | parallels.com\"\n[4]: https://web.archive.org/web/20221012151953/http://download.parallels.com/stm/docs/en/Parallels_Desktop_Users_Guide/22220.htm \"Automatic Updating | Parallels Desktop Users Guide | download.parallels.com\""
+     ],
+     "categories": [
+      {
+       "id": "Disable Parallels Desktop automatic updates",
+       "name": "Disable Parallels Desktop automatic updates",
+       "docs": [
+        "Parallels Desktop by default checks for updates frequently and automatically downloads them [1].\nThis reveal personal data about you [2] without your control.\n\n[1]: https://web.archive.org/web/20221012151953/http://download.parallels.com/stm/docs/en/Parallels_Desktop_Users_Guide/22220.htm \"Automatic Updating | Parallels Desktop Users Guide | download.parallels.com\"\n[2]: https://web.archive.org/web/20221012155829/https://www.parallels.com/about/legal/privacy/ \"Privacy Statement | parallels.com\""
+       ],
+       "categories": [],
+       "scripts": [
+        {
+         "id": "Disable automatic downloads for Parallels Desktop updates",
+         "name": "Disable automatic downloads for Parallels Desktop updates",
+         "level": null,
+         "docs": [
+          "Automatic downloads are enabled by default, and this script disables automatic downloads.\n\nAutomatic downloads are configured using the `Application preferences.Download updates automatically` property [1].\n\n- Check: `defaults read 'com.parallels.Parallels Desktop' 'Application preferences.Download updates automatically'`\n- Values: 0 - Disabled, 1 - Enabled (default)\n\n[1]: https://web.archive.org/web/20221012153810/https://download.parallels.com/desktop/v18/docs/en_US/Parallels-Desktop-Business-Edition-Administrators-Guide/37744.htm \"Parallels Desktop Business Edition Administrator's Guide v18 - Configuring individual Macs | download.parallels.com\""
+         ],
+         "code": "defaults write 'com.parallels.Parallels Desktop' 'Application preferences.Download updates automatically' -bool no",
+         "revertCode": "defaults write 'com.parallels.Parallels Desktop' 'Application preferences.Download updates automatically' -bool yes"
+        },
+        {
+         "id": "Disable automatic checks for Parallels Desktop updates",
+         "name": "Disable automatic checks for Parallels Desktop updates",
+         "level": null,
+         "docs": [
+          "Automatic checks are weekly by default, and this script disables the checks completely.\n\nFrequency to check for updates can be configured using `Application preferences.Check for updates` property [1].\n\n- Check: `defaults read 'com.parallels.Parallels Desktop' 'Application preferences.Check for updates'`\n- Values: 0 - Never, 1 - Once a day, 2 - Once a week (default), 3 - Once a month\n\n[1]: https://web.archive.org/web/20221012153810/https://download.parallels.com/desktop/v18/docs/en_US/Parallels-Desktop-Business-Edition-Administrators-Guide/37744.htm \"Parallels Desktop Business Edition Administrator's Guide v18 - Configuring individual Macs | download.parallels.com\""
+         ],
+         "code": "defaults write 'com.parallels.Parallels Desktop' 'Application preferences.Check for updates' -int 0",
+         "revertCode": "defaults write 'com.parallels.Parallels Desktop' 'Application preferences.Check for updates' -int 2"
+        }
+       ]
+      }
+     ],
+     "scripts": [
+      {
+       "id": "Disable Parallels Desktop advertisements",
+       "name": "Disable Parallels Desktop advertisements",
+       "level": "standard",
+       "docs": [
+        "Parallels Desktop in-product notifications to show ads from Parallels or other third\nparty companies [1].\n\nThe main setting is `ProductPromo.ForcePromoOff` [1] that you can check using:\n\n1. `defaults read 'com.parallels.Parallels Desktop' 'ProductPromo.ForcePromoOff'`\n2. `defaults read 'com.parallels.Parallels Desktop' 'WelcomeScreenPromo.PromoOff'`\n\nBy default, on clean installations the value is `0` which is equivalent of `no`.\n\nThere is also `WelcomeScreenPromo.PromoOff` setting that's pre-configured to `1` (`no` as\ndefault). It's undocumented but still kept disabled by this script.\n\n[1]: https://web.archive.org/web/20240314062932/https://forum.parallels.com/threads/unable-to-process-the-upgrade-request.345603/ \"Unable to process the upgrade request | Parallels Forums | forum.parallels.com\"\n[2]: https://web.archive.org/web/20221012151800/https://kb.parallels.com/114422 \"How do I turn off notifications in Parallels Desktop and Parallels Access? | Knowledge Base | parallels.com\""
+       ],
+       "code": "defaults write 'com.parallels.Parallels Desktop' 'ProductPromo.ForcePromoOff' -bool yes\ndefaults write 'com.parallels.Parallels Desktop' 'WelcomeScreenPromo.PromoOff' -bool yes",
+       "revertCode": "defaults write 'com.parallels.Parallels Desktop' 'ProductPromo.ForcePromoOff' -bool no\ndefaults write 'com.parallels.Parallels Desktop' 'WelcomeScreenPromo.PromoOff' -bool yes"
+      }
+     ]
+    }
+   ],
+   "scripts": [
+    {
+     "id": "Disable Firefox telemetry",
+     "name": "Disable Firefox telemetry",
+     "level": "standard",
+     "docs": [
+      "https://web.archive.org/web/20250313122606/https://github.com/privacysexy-forks/policy-templates/blob/master/README.md"
+     ],
+     "code": "# Enable Firefox policies so the telemetry can be configured.\nsudo defaults write /Library/Preferences/org.mozilla.firefox EnterprisePoliciesEnabled -bool TRUE\n# Disable sending usage data\nsudo defaults write /Library/Preferences/org.mozilla.firefox DisableTelemetry -bool TRUE",
+     "revertCode": "sudo defaults delete /Library/Preferences/org.mozilla.firefox EnterprisePoliciesEnabled\nsudo defaults delete /Library/Preferences/org.mozilla.firefox DisableTelemetry"
+    },
+    {
+     "id": "Disable Microsoft Office telemetry",
+     "name": "Disable Microsoft Office telemetry",
+     "level": "standard",
+     "docs": [],
+     "code": "defaults write com.microsoft.office DiagnosticDataTypePreference -string ZeroDiagnosticData",
+     "revertCode": "defaults delete com.microsoft.office DiagnosticDataTypePreference"
+    },
+    {
+     "id": "Remove Google Software Update service",
+     "name": "Remove Google Software Update service",
+     "level": "strict",
+     "docs": [],
+     "code": "googleUpdateFile=~/Library/Google/GoogleSoftwareUpdate/GoogleSoftwareUpdate.bundle/Contents/Resources/ksinstall\nif [ -f \"$googleUpdateFile\" ]; then\n    $googleUpdateFile --nuke\n    echo 'Uninstalled Google update'\nelse\n    echo 'Google update file does not exist'\nfi",
+     "revertCode": null
+    },
+    {
+     "id": "Disable Homebrew user behavior analytics",
+     "name": "Disable Homebrew user behavior analytics",
+     "level": "standard",
+     "docs": [
+      "https://web.archive.org/web/20250311183832/https://docs.brew.sh/Analytics"
+     ],
+     "code": "command='export HOMEBREW_NO_ANALYTICS=1'\ndeclare -a profile_files=(\"$HOME/.bash_profile\" \"$HOME/.zprofile\")\nfor profile_file in \"${profile_files[@]}\"\ndo\n    touch \"$profile_file\"\n    if ! grep -q \"$command\" \"${profile_file}\"; then\n        echo \"$command\" >> \"$profile_file\"\n        echo \"[$profile_file] Configured\"\n    else\n        echo \"[$profile_file] No need for any action, already configured\"\n    fi\ndone",
+     "revertCode": "command='export HOMEBREW_NO_ANALYTICS=1'\ndeclare -a profile_files=(\"$HOME/.bash_profile\" \"$HOME/.zprofile\")\nfor profile_file in \"${profile_files[@]}\"\ndo\n    if grep -q \"$command\" \"${profile_file}\" 2>/dev/null; then\n        sed -i '' \"/$command/d\" \"$profile_file\"\n        echo \"[$profile_file] Reverted configuration\"\n    else\n        echo \"[$profile_file] No need for any action, configuration does not exist\"\n    fi\ndone"
+    },
+    {
+     "id": "Disable NET Core CLI telemetry",
+     "name": "Disable NET Core CLI telemetry",
+     "level": "standard",
+     "docs": [],
+     "code": "command='export DOTNET_CLI_TELEMETRY_OPTOUT=1'\ndeclare -a profile_files=(\"$HOME/.bash_profile\" \"$HOME/.zprofile\")\nfor profile_file in \"${profile_files[@]}\"\ndo\n    touch \"$profile_file\"\n    if ! grep -q \"$command\" \"${profile_file}\"; then\n        echo \"$command\" >> \"$profile_file\"\n        echo \"[$profile_file] Configured\"\n    else\n        echo \"[$profile_file] No need for any action, already configured\"\n    fi\ndone",
+     "revertCode": "command='export DOTNET_CLI_TELEMETRY_OPTOUT=1'\ndeclare -a profile_files=(\"$HOME/.bash_profile\" \"$HOME/.zprofile\")\nfor profile_file in \"${profile_files[@]}\"\ndo\n    if grep -q \"$command\" \"${profile_file}\" 2>/dev/null; then\n        sed -i '' \"/$command/d\" \"$profile_file\"\n        echo \"[$profile_file] Reverted configuration\"\n    else\n        echo \"[$profile_file] No need for any action, configuration does not exist\"\n    fi\ndone"
+    },
+    {
+     "id": "Disable PowerShell Core telemetry",
+     "name": "Disable PowerShell Core telemetry",
+     "level": "standard",
+     "docs": [
+      "https://web.archive.org/web/20250313122521/https://github.com/privacysexy-forks/PowerShell/blob/v7.1.5/README.md#telemetry"
+     ],
+     "code": "command='export POWERSHELL_TELEMETRY_OPTOUT=1'\ndeclare -a profile_files=(\"$HOME/.bash_profile\" \"$HOME/.zprofile\")\nfor profile_file in \"${profile_files[@]}\"\ndo\n    touch \"$profile_file\"\n    if ! grep -q \"$command\" \"${profile_file}\"; then\n        echo \"$command\" >> \"$profile_file\"\n        echo \"[$profile_file] Configured\"\n    else\n        echo \"[$profile_file] No need for any action, already configured\"\n    fi\ndone",
+     "revertCode": "command='export POWERSHELL_TELEMETRY_OPTOUT=1'\ndeclare -a profile_files=(\"$HOME/.bash_profile\" \"$HOME/.zprofile\")\nfor profile_file in \"${profile_files[@]}\"\ndo\n    if grep -q \"$command\" \"${profile_file}\" 2>/dev/null; then\n        sed -i '' \"/$command/d\" \"$profile_file\"\n        echo \"[$profile_file] Reverted configuration\"\n    else\n        echo \"[$profile_file] No need for any action, configuration does not exist\"\n    fi\ndone"
+    }
+   ]
+  },
+  {
+   "id": "Configure OS",
+   "name": "Configure OS",
+   "docs": [],
+   "categories": [
+    {
+     "id": "Configure Apple Remote Desktop",
+     "name": "Configure Apple Remote Desktop",
+     "docs": [],
+     "categories": [],
+     "scripts": [
+      {
+       "id": "Disable remote management service",
+       "name": "Disable remote management service",
+       "level": "strict",
+       "docs": [],
+       "code": "sudo /System/Library/CoreServices/RemoteManagement/ARDAgent.app/Contents/Resources/kickstart -deactivate -stop",
+       "revertCode": "sudo /System/Library/CoreServices/RemoteManagement/ARDAgent.app/Contents/Resources/kickstart -activate -restart -agent -console"
+      },
+      {
+       "id": "Remove Apple Remote Desktop Settings",
+       "name": "Remove Apple Remote Desktop Settings",
+       "level": "strict",
+       "docs": [],
+       "code": "sudo rm -rf /var/db/RemoteManagement\nsudo defaults delete /Library/Preferences/com.apple.RemoteDesktop.plist\ndefaults delete ~/Library/Preferences/com.apple.RemoteDesktop.plist\nsudo rm -rf /Library/Application\\ Support/Apple/Remote\\ Desktop/\nrm -r ~/Library/Application\\ Support/Remote\\ Desktop/\nrm -r ~/Library/Containers/com.apple.RemoteDesktop",
+       "revertCode": null
+      }
+     ]
+    },
+    {
+     "id": "Configure Siri",
+     "name": "Configure Siri",
+     "docs": [],
+     "categories": [
+      {
+       "id": "Disable Siri",
+       "name": "Disable Siri",
+       "docs": [],
+       "categories": [],
+       "scripts": [
+        {
+         "id": "Disable \"Ask Siri\"",
+         "name": "Disable \"Ask Siri\"",
+         "level": "strict",
+         "docs": [
+          "https://web.archive.org/web/20250313121650/https://derflounder.wordpress.com/2016/09/20/blocking-siri-on-macos-sierra/"
+         ],
+         "code": "defaults write com.apple.assistant.support 'Assistant Enabled' -bool false",
+         "revertCode": "defaults write com.apple.assistant.support 'Assistant Enabled' -bool true"
+        },
+        {
+         "id": "Disable Siri voice feedback",
+         "name": "Disable Siri voice feedback",
+         "level": "strict",
+         "docs": [
+          "https://web.archive.org/web/20250313121706/https://github.com/privacysexy-forks/starter/blob/master/system/siri.sh",
+          "https://web.archive.org/web/20201002133713/https://machippie.github.io/system/"
+         ],
+         "code": "defaults write com.apple.assistant.backedup 'Use device speaker for TTS' -int 3",
+         "revertCode": "defaults write com.apple.assistant.backedup 'Use device speaker for TTS' -int 2"
+        },
+        {
+         "id": "Disable Siri services (Siri and assistantd)",
+         "name": "Disable Siri services (Siri and assistantd)",
+         "level": "strict",
+         "docs": [
+          "https://web.archive.org/web/20240314060540/https://apple.stackexchange.com/questions/57514/what-is-assistantd",
+          "https://archive.ph/2024.03.14-055010/https://community.jamf.com/t5/jamf-pro/kill-siri/td-p/171543",
+          "https://web.archive.org/web/20240314060501/https://apple.stackexchange.com/questions/258816/how-to-completely-disable-siri-on-sierra/370426#370426"
+         ],
+         "code": "launchctl disable \"user/$UID/com.apple.assistantd\"\nlaunchctl disable \"gui/$UID/com.apple.assistantd\"\nsudo launchctl disable 'system/com.apple.assistantd'\nlaunchctl disable \"user/$UID/com.apple.Siri.agent\"\nlaunchctl disable \"gui/$UID/com.apple.Siri.agent\"\nsudo launchctl disable 'system/com.apple.Siri.agent'\nif [ $(/usr/bin/csrutil status | awk '/status/ {print $5}' | sed 's/\\.$//') = \"enabled\" ]; then\n    >&2 echo 'This script requires SIP to be disabled. Read more: https://developer.apple.com/documentation/security/disabling_and_enabling_system_integrity_protection'\nfi",
+         "revertCode": "launchctl enable \"user/$UID/com.apple.assistantd\"\nlaunchctl enable \"gui/$UID/com.apple.assistantd\"\nsudo launchctl enable 'system/com.apple.assistantd'\nlaunchctl enable \"user/$UID/com.apple.Siri.agent\"\nlaunchctl enable \"gui/$UID/com.apple.Siri.agent\"\nsudo launchctl enable 'system/com.apple.Siri.agent'\nif [ $(/usr/bin/csrutil status | awk '/status/ {print $5}' | sed 's/\\.$//') = \"enabled\" ]; then\n    >&2 echo 'This script requires SIP to be disabled. Read more: https://developer.apple.com/documentation/security/disabling_and_enabling_system_integrity_protection'\nfi"
+        },
+        {
+         "id": "Disable \"Do you want to enable Siri?\" pop-up",
+         "name": "Disable \"Do you want to enable Siri?\" pop-up",
+         "level": null,
+         "docs": [
+          "This script stops the \"Enable Siri\" pop-up [1] from appearing the first time a user logs into macOS [2].\n\nIntroduced in macOS version 10.12 [2], this pop-up asks, \"Do you want to enable Siri?\" [1]\nwhich could lead to Siri being enabled unintentionally.\n\nThis script configures the `com.apple.SetupAssistant!DidSeeSiriSetup` setting to suppress this pop-up [1] [2] [3] [4].\nThis command tells the system that the Siri setup is complete, preventing the pop-up in future sessions and\nenhancing privacy by avoiding unintended Siri activation.\n\n[1]: https://archive.ph/2024.03.14-053325/https://discussions.apple.com/thread/7694127?answerId=30752577022&sortBy=best%2330752577022 \"macOS keeps nagging me about enabling Siri - Apple Community | discussions.apple.com\"\n[2]: https://web.archive.org/web/20240314052600/https://derflounder.wordpress.com/2016/09/20/supressing-siri-pop-up-windows-on-macos-sierra/ \"Suppressing Siri pop-up windows on macOS Sierra | Der Flounder\"\n[3]: https://web.archive.org/web/20240314052901/https://windowsreport.com/mac/siri-keeps-popping-up/ \"Siri keeps popping up on Mac? Here's how to easily fix that • MacTips | windowsreport.com\"\n[4]: https://web.archive.org/web/20240314052247/https://community.jamf.com/t5/jamf-pro/disable-siri-setup-assistant-in-macos-sierra/m-p/205836/highlight/true#M194536 \"Solved: Re: Disable Siri setup assistant in macOS Sierra - Jamf Nation Community - 205834 | community.jamf.com\""
+         ],
+         "code": "defaults write com.apple.SetupAssistant 'DidSeeSiriSetup' -bool True",
+         "revertCode": "defaults delete com.apple.SetupAssistant 'DidSeeSiriSetup'"
+        }
+       ]
+      },
+      {
+       "id": "Remove Siri from user interface",
+       "name": "Remove Siri from user interface",
+       "docs": [],
+       "categories": [],
+       "scripts": [
+        {
+         "id": "Remove Siri from menu bar",
+         "name": "Remove Siri from menu bar",
+         "level": "strict",
+         "docs": [],
+         "code": "defaults write com.apple.systemuiserver 'NSStatusItem Visible Siri' 0",
+         "revertCode": "defaults write com.apple.systemuiserver 'NSStatusItem Visible Siri' 1"
+        },
+        {
+         "id": "Remove Siri from status menu",
+         "name": "Remove Siri from status menu",
+         "level": "strict",
+         "docs": [
+          "https://web.archive.org/web/20250313121650/https://derflounder.wordpress.com/2016/09/20/blocking-siri-on-macos-sierra/"
+         ],
+         "code": "defaults write com.apple.Siri 'StatusMenuVisible' -bool false\ndefaults write com.apple.Siri 'UserHasDeclinedEnable' -bool true",
+         "revertCode": "defaults delete com.apple.Siri 'StatusMenuVisible'\ndefaults delete com.apple.Siri 'UserHasDeclinedEnable'"
+        }
+       ]
+      }
+     ],
+     "scripts": [
+      {
+       "id": "Disable participation in Siri data collection",
+       "name": "Disable participation in Siri data collection",
+       "level": "standard",
+       "docs": [],
+       "code": "defaults write com.apple.assistant.support 'Siri Data Sharing Opt-In Status' -int 2",
+       "revertCode": "defaults delete com.apple.assistant.support 'Siri Data Sharing Opt-In Status'"
+      }
+     ]
+    }
+   ],
+   "scripts": [
+    {
+     "id": "Disable online spell correction",
+     "name": "Disable online spell correction",
+     "level": null,
+     "docs": [],
+     "code": "defaults write NSGlobalDomain WebAutomaticSpellingCorrectionEnabled -bool false",
+     "revertCode": "defaults delete NSGlobalDomain WebAutomaticSpellingCorrectionEnabled"
+    },
+    {
+     "id": "Disable remote Apple events",
+     "name": "Disable remote Apple events",
+     "level": "strict",
+     "docs": [],
+     "code": "sudo systemsetup -setremoteappleevents off",
+     "revertCode": "sudo systemsetup -setremoteappleevents on"
+    },
+    {
+     "id": "Disable automatic storage of documents in iCloud Drive",
+     "name": "Disable automatic storage of documents in iCloud Drive",
+     "level": "standard",
+     "docs": [
+      "https://web.archive.org/web/20250313122513/https://macos-defaults.com/finder/nsdocumentsavenewdocumentstocloud.html"
+     ],
+     "code": "defaults write NSGlobalDomain NSDocumentSaveNewDocumentsToCloud -bool false",
+     "revertCode": "defaults delete NSGlobalDomain NSDocumentSaveNewDocumentsToCloud"
+    },
+    {
+     "id": "Disable display of recent applications on Dock",
+     "name": "Disable display of recent applications on Dock",
+     "level": null,
+     "docs": [
+      "https://web.archive.org/web/20210516210037/https://developer.apple.com/documentation/devicemanagement/dock"
+     ],
+     "code": "defaults write com.apple.dock show-recents -bool false",
+     "revertCode": "defaults delete com.apple.dock show-recents"
+    },
+    {
+     "id": "Disable AirDrop file sharing",
+     "name": "Disable AirDrop file sharing",
+     "level": "strict",
+     "docs": [],
+     "code": "defaults write com.apple.NetworkBrowser DisableAirDrop -bool true",
+     "revertCode": "defaults write com.apple.NetworkBrowser DisableAirDrop -bool false"
+    },
+    {
+     "id": "Disable Spotlight indexing",
+     "name": "Disable Spotlight indexing",
+     "level": null,
+     "docs": [],
+     "code": "sudo mdutil -i off -d /",
+     "revertCode": "sudo mdutil -i on /"
+    },
+    {
+     "id": "Disable personalized advertisements and identifier tracking",
+     "name": "Disable personalized advertisements and identifier tracking",
+     "level": "standard",
+     "docs": [
+      "This script enhances your privacy by deactivating Personalized Ads and disabling the collection\nof identifiers related to your device. The process involves modifying certain key configurations,\nwhich prevents Apple's advertising platform from using your personal information to deliver targeted\nads [1].\n\nWhen Personalized Ads is enabled, your information may be used to provide ads that closely align\nwith your interests [1]. You might occasionally encounter such targeted ads in Apple News, Stocks,\nand the Mac App Store [2]. Disabling Personalized Ads will prevent Apple from using your data for\nad targeting [2]. Although this does not necessarily decrease the quantity of ads you receive,\nit may result in the ads being less relevant to your interests [2].\n\nThe primary keys to deactivating personalized ads are:\n\n- **`allowApplePersonalizedAdvertising`**: If set to false, this restricts Apple's personalized\nadvertising [3]. This is applicable on macOS 12 and subsequent versions [3].\n- **`allowIdentifierForAdvertising`**: The `advertisingIdentifier` is a unique string assigned\nto each device [5]. Apple uses this identifier and recommends its use in third-party\napplications for tasks like frequency capping, attribution, conversion events, estimating the\nnumber of unique users, detecting advertising fraud, and debugging [5]. Although there is no\nofficial documentation on it, a discussion on JAMF.com corroborates its existence [6].\n\nMy tests show that disabling any of the keys mentioned above results in the\n\"System Preferences > Apple Advertising > Personalized ads\" option being deactivated in the GUI,\nstarting from macOS Monterey.\n\nPlease note: The `forceLimitAdTracking` key limits ad tracking [3] [4] and is found in CIS\nbenchmarks for macOS [4]. However, the official macOS documentation specifies that it is\napplicable only to iOS 7 and newer versions, not to macOS [3]. The key does not exist on the OS\nby default.\n\n[1]: https://web.archive.org/web/20230731152633/https://www.apple.com/legal/privacy/data/en/apple-advertising/ \"Legal - Apple Advertising & Privacy - Apple\"\n[2]: https://web.archive.org/web/20220805052411/https://support.apple.com/en-sg/guide/mac-help/mh32356/mac \"Change Privacy preferences on Mac - Apple Support (SG)\"\n[3]: https://web.archive.org/web/20230731155827/https://developer.apple.com/documentation/devicemanagement/restrictions \"Restrictions | Apple Developer Documentation\"\n[4]: https://web.archive.org/web/20230731155653/https://paper.bobylive.com/Security/CIS/CIS_Apple_macOS_11_0_Big_Sur_Benchmark_v2_0_0.pdf \"CIS Apple macOS 11.0 Big Sur Benchmark\"\n[5]: https://web.archive.org/web/20230731155131/https://developer.apple.com/documentation/adsupport/asidentifiermanager/1614151-advertisingidentifier \"advertisingIdentifier | Apple Developer Documentation\"\n[6]: https://web.archive.org/web/20230731154840/https://community.jamf.com/t5/jamf-pro/macos-quot-limit-ad-tracking-quot/td-p/217001 'Solved: macOS \"Limit Ad Tracking\" - Jamf Nation Community - 217001'"
+     ],
+     "code": "defaults write com.apple.AdLib allowIdentifierForAdvertising -bool false\ndefaults write com.apple.AdLib allowApplePersonalizedAdvertising -bool false\ndefaults write com.apple.AdLib forceLimitAdTracking -bool true",
+     "revertCode": "defaults write com.apple.AdLib allowIdentifierForAdvertising -bool true\ndefaults write com.apple.AdLib allowApplePersonalizedAdvertising -bool true\nsudo defaults delete com.apple.AdLib forceLimitAdTracking"
+    },
+    {
+     "id": "Disable date and time in screenshot filenames",
+     "name": "Disable date and time in screenshot filenames",
+     "level": "strict",
+     "docs": [
+      "This script disables including date and time in screenshot filenames on macOS.\n\nOn macOS, you can take screenshots using:\n\n- **Shift ⇧ + Command ⌘ + 3** to capture whole screen [1]\n- **Shift ⇧ + Command ⌘ + 4** to capture a portion of the screen [1]\n- **Shift ⇧ + Command ⌘ + 4 + space bar** to capture a window or menu [1]\n- **Shift ⇧ + Command ⌘ + 5** to open Screenshot app (on macOS Mojave 10.14 or newer) [1]\n\nOn macOS Mojave 10.14 or newer, you can use the **Screenshot** app to set a timer or choose save locations [1].\nHowever, this app does not allow filename configurations, which this script configures automatically.\n\nBy default, screenshots save to your desktop with the name `Screenshot [date] at [time].png`.\nFor example, testing on macOS Sequoia 15.3 (with English language and 24-hour time settings) confirms screenshots\nare named exactly: `Screenshot 2025-02-01 at 14.54.39.png`.\nHowever, there can be other variations:\n\n- Other system configurations may show AM/PM in time [2].\n- The word `Screenshot` may vary:\n    - It can appear as `Screen Shot` [1] [3]\n    - It can appear in system language (e.g., `Captura de pantalla` in Spanish) [4]\n\nThe timestamp feature lets you sort screenshots by when they were taken.\nHowever, screenshot filenames with timestamps raise several privacy concerns:\n\n- **System Language & Region:**\n    Your system language and regional characters in filenames can reveal your location and language preferences [4].\n    This reveals your likely location and preferred language.\n    This information makes you vulnerable to targeted phishing attempts, social engineering, or user profiling.\n    Attackers could use this cultural context to craft more convincing phishing attempts or customize malware delivery\n    methods based on your region.\n- **Time Format:**\n    The format of timestamps (12 or 24-hour) reveals your timezone and regional settings [2].\n    This exposes your timezone and regional settings, providing another data point that could be used for user profiling or\n    targeted attacks.\n- **Usage Patterns:**\n    Timestamps create a detailed log of when you use your computer, revealing your daily routines and active hours.\n    This shows when you use your computer, revealing your daily schedule and work hours.\n    In forensic analysis or investigations, these timestamps provide evidence of when specific content was viewed or actions were taken.\n    For example, a series of screenshots with timestamps shows when you accessed websites, viewed documents, or used applications.\n    This chronological trail is especially sensitive for screenshots containing personal, financial, or work-related information, as\n    it creates a record of your activities that could compromise privacy or serve as digital evidence.\n- **Persistent Timestamps:**\n    Even when sharing screenshots through services that remove metadata, the timestamp in the filename remains, revealing when the screenshot was taken.\n    When sharing screenshots through cloud storage (like Dropbox, Google Drive), social media platforms (like Twitter, Facebook),\n    or messaging apps (like WhatsApp, Telegram) that may strip EXIF metadata for privacy, the timestamp in the filename still\n    reveals when the screenshot was taken since filename remains unchanged during upload.\n    This makes all the above privacy risks persist when sharing files across any platform.\n\nAfter running this script, screenshots will only include a simple name without date and time.\nWhen you take multiple screenshots, they are numbered sequentially (1, 2, 3...) [3] [5].\n\nExamples (tested on macOS Sequoia 15.3):\n\n- `Screenshot.png`\n- `Screenshot 1.png`\n- `Screenshot 2.png`\n- ...\n\nFile naming behavior:\n\n- The system automatically adds numbers to filenames to prevent duplicates [3] [5].\n    For example, as you take multiple screenshots in sequence, they are automatically numbered as\n    `Screenshot 1.png`, `Screenshot 2.png`, `Screenshot 3.png`, and so on to ensure each file has a unique name.\n- When a numbered file is deleted (e.g., `Screenshot 1.png`), the next screenshot uses\n    the first available number rather than continuing the sequence\n    (tested since macOS Sequoia 15.3).\n\nThis change protects your privacy better, but you should know these limitations:\n\n- This script has no effect on the file creation date, which still reveals the date and time the screenshot was taken.\n    It only affects the filenames.\n- These settings only work with macOS's built-in screenshot tool, not third-party screenshot apps.\n- You will need to rename files manually to keep them organized without timestamps.\n\n> **Caution:**\n> After running this script, you will lose the ability to easily sort screenshots by capture time.\n> Consider creating folders or adding descriptive names to organize screenshots since you can no longer sort them by capture time.\n\n### Technical Details\n\nThis script sets the system setting `com.apple.screencapture!include-date` to `false` (`0`) [2] [3] [4] [5] [6].\nBy default, this setting is not configured [5] [6].\n\nThe script restarts `SystemUIServer` (a system process) to apply changes [2] [3] [4] [6].\nThis process:\n\n- Manages user interface elements in the menu bar and GUI [7] [8]\n- Runs continuously as a background process [7] [8]\n- Controls the Apple Menu Bar [8], Notifications [7], Control Center [7],\n    Spotlight Search [7], Status Icons [7], and Accessibility [7]\n- Is owned by the logged-in user (not root) [8]\n- Automatically restarts if crashed or force quit [8]\n\nThe script restarts `SystemUIServer` to ensure compatibility across all macOS versions,\nthough testing shows this step isn't required on macOS Sequoia 15.3.\nRestarting `SystemUIServer` is a safe, routine operation that will not disrupt your work.\nIt will not close any applications, lose any unsaved work, or affect your open windows.\nIt simply refreshes the menu bar interface to apply the new screenshot settings.\n\n[1]: https://web.archive.org/web/20250201125948/https://support.apple.com/en-us/102646 \"Take a screenshot on Mac - Apple Support | support.apple.com\"\n[2]: https://web.archive.org/web/20250201131350/https://dys2hbvla0n8j.cloudfront.net/posts/nihptzqdnu-how-to-remove-timestamp-on-screenshots-in-macos \"How to remove timestamp on screenshots in MacOS - Today I Learned | dys2hbvla0n8j.cloudfront.net\"\n[3]: https://web.archive.org/web/20250201125037/https://www.idownloadblog.com/2015/04/15/how-to-remove-date-time-screenshots-mac/ \"How to remove date and time from screenshot file names on Mac | www.idownloadblog.com\"\n[4]: https://web.archive.org/web/20250201132721/https://platzi.com/tutoriales/1039-terminal-2016/92-toma-el-control-de-tus-capturas-de-pantalla-con-la-terminal/ \"Toma el control de tus capturas de pantalla con la Terminal | platzi.com\"\n[5]: https://web.archive.org/web/20250201125002/https://macos-defaults.com/screenshots/include-date.html \"Include date | Screenshots | macOS defaults | macos-defaults.com\"\n[6]: https://web.archive.org/web/20250201125012/https://yama-mac.com/en/change_the_screenshot_save_location_and_file_format/ \"3 ways to change the destination of Mac screenshots | Mac Cheat Sheet | yama-mac.com\"\n[7]: https://web.archive.org/web/20250201132826/https://iboysoft.com/wiki/systemuiserver.html \"SystemUIServer: What It Is & Why It Takes High CPU | iboysoft.com\"\n[8]: https://web.archive.org/web/20160313164204/http://guides.macrumors.com/SystemUIServer \"SystemUIServer - Mac Guides | web.archive.org\""
+     ],
+     "code": "defaults write 'com.apple.screencapture' 'include-date' -bool false\nkillall SystemUIServer",
+     "revertCode": "defaults delete 'com.apple.screencapture' 'include-date'\nkillall SystemUIServer"
+    }
+   ]
+  },
+  {
+   "id": "Security improvements",
+   "name": "Security improvements",
+   "docs": [],
+   "categories": [
+    {
+     "id": "Configure macOS Application Firewall",
+     "name": "Configure macOS Application Firewall",
+     "docs": [],
+     "categories": [
+      {
+       "id": "Disable automatic permission for incoming traffic in applications",
+       "name": "Disable automatic permission for incoming traffic in applications",
+       "docs": [],
+       "categories": [],
+       "scripts": [
+        {
+         "id": "Disable automatic incoming connections for signed apps",
+         "name": "Disable automatic incoming connections for signed apps",
+         "level": "strict",
+         "docs": [
+          "https://web.archive.org/web/20250313120219/https://daiderd.com/nix-darwin/manual/index.html"
+         ],
+         "code": "sudo defaults write /Library/Preferences/com.apple.alf allowsignedenabled -bool false",
+         "revertCode": "sudo defaults write /Library/Preferences/com.apple.alf allowsignedenabled -bool true"
+        },
+        {
+         "id": "Disable automatic incoming connections for downloaded signed apps",
+         "name": "Disable automatic incoming connections for downloaded signed apps",
+         "level": "strict",
+         "docs": [
+          "https://web.archive.org/web/20250313120219/https://daiderd.com/nix-darwin/manual/index.html"
+         ],
+         "code": "sudo defaults write /Library/Preferences/com.apple.alf allowdownloadsignedenabled -bool false",
+         "revertCode": "sudo defaults write /Library/Preferences/com.apple.alf allowdownloadsignedenabled -bool true"
+        }
+       ]
+      }
+     ],
+     "scripts": [
+      {
+       "id": "Enable application firewall",
+       "name": "Enable application firewall",
+       "level": "standard",
+       "docs": [
+        "https://web.archive.org/web/20241125065059/https://www.stigviewer.com/stig/apple_os_x_10.13/2018-10-01/finding/V-81681",
+        "https://web.archive.org/web/20250313120219/https://daiderd.com/nix-darwin/manual/index.html",
+        "https://web.archive.org/web/20211209015035/https://developer.apple.com/documentation/devicemanagement/firewall"
+       ],
+       "code": "/usr/libexec/ApplicationFirewall/socketfilterfw --setglobalstate on\nsudo defaults write /Library/Preferences/com.apple.alf globalstate -bool true\ndefaults write com.apple.security.firewall EnableFirewall -bool true",
+       "revertCode": "/usr/libexec/ApplicationFirewall/socketfilterfw --setglobalstate off\nsudo defaults write /Library/Preferences/com.apple.alf globalstate -bool false\ndefaults write com.apple.security.firewall EnableFirewall -bool false"
+      },
+      {
+       "id": "Enable firewall logging",
+       "name": "Enable firewall logging",
+       "level": "standard",
+       "docs": [
+        "https://web.archive.org/web/20241125065107/https://www.stigviewer.com/stig/apple_os_x_10.13/2018-10-01/finding/V-81671",
+        "https://web.archive.org/web/20250313120219/https://daiderd.com/nix-darwin/manual/index.html"
+       ],
+       "code": "/usr/libexec/ApplicationFirewall/socketfilterfw --setloggingmode on\nsudo defaults write /Library/Preferences/com.apple.alf loggingenabled -bool true",
+       "revertCode": "/usr/libexec/ApplicationFirewall/socketfilterfw --setloggingmode off\nsudo defaults write /Library/Preferences/com.apple.alf loggingenabled -bool false"
+      },
+      {
+       "id": "Enable stealth mode",
+       "name": "Enable stealth mode",
+       "level": "standard",
+       "docs": [
+        "https://web.archive.org/web/20241125030015/https://www.stigviewer.com/stig/apple_os_x_10.8_mountain_lion_workstation/2015-02-10/finding/V-51327",
+        "https://web.archive.org/web/20250313120219/https://daiderd.com/nix-darwin/manual/index.html",
+        "https://web.archive.org/web/20211209015035/https://developer.apple.com/documentation/devicemanagement/firewall"
+       ],
+       "code": "/usr/libexec/ApplicationFirewall/socketfilterfw --setstealthmode on\nsudo defaults write /Library/Preferences/com.apple.alf stealthenabled -bool true\ndefaults write com.apple.security.firewall EnableStealthMode -bool true",
+       "revertCode": "/usr/libexec/ApplicationFirewall/socketfilterfw --setstealthmode off\nsudo defaults write /Library/Preferences/com.apple.alf stealthenabled -bool false\ndefaults write com.apple.security.firewall EnableStealthMode -bool false"
+      }
+     ]
+    },
+    {
+     "id": "Enable protective screen saver",
+     "name": "Enable protective screen saver",
+     "docs": [],
+     "categories": [],
+     "scripts": [
+      {
+       "id": "Enable password requirement for waking from sleep or screen saver",
+       "name": "Enable password requirement for waking from sleep or screen saver",
+       "level": null,
+       "docs": [
+        "https://web.archive.org/web/20241125172512/https://www.stigviewer.com/stig/apple_macos_11_big_sur/2020-11-27/finding/V-230744"
+       ],
+       "code": "sudo defaults write /Library/Preferences/com.apple.screensaver askForPassword -bool true",
+       "revertCode": "sudo defaults delete /Library/Preferences/com.apple.screensaver askForPassword"
+      },
+      {
+       "id": "Enable session lock five seconds after screen saver initiation",
+       "name": "Enable session lock five seconds after screen saver initiation",
+       "level": null,
+       "docs": [
+        "https://web.archive.org/web/20241125172513/https://www.stigviewer.com/stig/apple_macos_11_big_sur/2020-11-27/finding/V-230745"
+       ],
+       "code": "sudo defaults write /Library/Preferences/com.apple.screensaver 'askForPasswordDelay' -int 5",
+       "revertCode": "sudo defaults delete /Library/Preferences/com.apple.screensaver 'askForPasswordDelay'"
+      }
+     ]
+    },
+    {
+     "id": "Disable guest accounts",
+     "name": "Disable guest accounts",
+     "docs": [
+      "These scripts control guest access on macOS to protect your system's security and privacy.\n\nGuest access lets anyone use your Mac without a password or account [1].\nThis convenience creates security and privacy risks by allowing unauthorized system access [2] [3] [4].\n\nGuest users have limited privileges:\n\n- Access without authentication [1] [2]\n- Cannot modify system settings [1]\n- Cannot access encrypted disks when **FileVault** is enabled [1] [2]\n- Files are automatically deleted upon logout [1] [2]\n- Can use basic applications like Safari [1] [2]\n\nGuest access serves specific purposes:\n\n- Providing temporary access on shared devices [1] [2]\n- Enabling lost device location through the **Find My** app [1]\n- Allowing basic internet access without exposing personal data [1]\n\nLeaving guest access enabled creates these risks:\n\n- Unauthorized access to shared resources [3]\n- System reconnaissance opportunities [3]\n- Potential security vulnerabilities [3]\n- Access to network-shared files and folders [3]\n\nRestricting or disabling guest access reduces the risk of unauthorized logins and secures system resources from misuse [4].\nSecurity organizations, including the Defense Information Systems Agency (DISA), recommend restricting guest access [3] [4].\n\nDisabling guest access features may also improve system performance by:\n\n- Reducing network scanning for guest access\n- Decreasing authentication overhead\n- Minimizing unnecessary network traffic\n\nHowever, in some environments, a guest account can be beneficial or necessary.\nFor example, providing temporary access on shared devices can help separate casual users from sensitive data.\nEnabling guests may also assist with the **Find My** app if your Mac is lost [3].\n\n> **Caution:** Disabling guest access features may impact legitimate use cases like\n> device recovery through **Find My** app and temporary access for trusted users.\n\n[1]: https://archive.ph/2025.01.12-195712/https://support.apple.com/guide/mac-help/aside/glos8c20ac45/15.0/mac/15.0 \"Guest user - Apple Support | support.apple.com\"\n[2]: https://web.archive.org/web/20241008165805/https://www.hexnode.com/mobile-device-management/help/script-to-enable-guest-user-on-mac/ \"Script to enable Guest User on Mac | www.hexnode.com\"\n[3]: https://web.archive.org/web/20241125172444/https://www.stigviewer.com/stig/apple_macos_11_big_sur/2021-06-16/finding/V-230823 \"The macOS system must enforce access restrictions. | www.stigviewer.com\"\n[4]: https://web.archive.org/web/20241125065056/https://www.stigviewer.com/stig/apple_os_x_10.13/2018-10-01/finding/V-81615 \"The macOS system must not have a guest account. | www.stigviewer.com\""
+     ],
+     "categories": [],
+     "scripts": [
+      {
+       "id": "Disable guest account login",
+       "name": "Disable guest account login",
+       "level": "strict",
+       "docs": [
+        "This script disables the macOS guest account login to enhance system security by blocking unauthorized access.\n\nA guest account lets anyone use your Mac temporarily without a password or account [1].\nBy default, macOS disables guest login but allows limited guest access to sharing services [1] [2].\nWhen enabled, guest users:\n\n- Do not need a password to log in [1] [2] [3] [4]\n- Cannot modify system or user settings [3] [4]\n- Cannot access encrypted disks if FileVault is enabled [3] [4]\n- Have their files and activities automatically deleted upon logout [1] [3] [4]\n\nAlthough guest users cannot modify system settings or remotely access the system [1], the limited restrictions\non guest access can still pose security risks [1] [2] [5].\nAttackers can use guest access to collect system information and potentially gain higher-level system privileges [1] [2].\n\nThis script disables the guest account feature on macOS [5].\nIt prevents anyone from accessing the system without a password [1] [2] [3] [4] [6].\nBy restricting guest access, it reduces the chance of basic reconnaissance and potential privilege escalation [1] [2] [5] [7].\n\nThe following security organizations recommend disabling guest access [1] [5] [7] [8]:\n\n- **Center for Internet Security (CIS)** [1]:\n  A non-profit organization that develops globally recognized security benchmarks and best practices\n- **National Institute of Standards and Technology (NIST)** [8]:\n  A U.S. government agency that develops cybersecurity standards and guidelines\n- **Defense Information Systems Agency (DISA)** [5] [7]:\n  A U.S. Department of Defense combat support agency that provides cybersecurity guidance for military systems\n\nDisabling guest login blocks unauthenticated users from accessing the system and strengthens security controls [7].\n\nHowever, there are specific use cases where guest access may be beneficial:\n\n- Providing temporary access on shared devices [3]\n- Allowing internet access [4] while preventing access to private data [3]\n- Enabling the **Find My** app feature [4], which helps locate lost devices when someone uses\nSafari as a guest [3] [4]\n\nIn some situations, having a guest account may be useful for temporary access, public kiosks, or assisting with\n**Find My**, which relies on guest network usage if your device is lost [3] [4].\nIf you need those functions, consider keeping guest login enabled.\n\nFor multi-user or kiosk scenarios (like libraries, schools, or reception computers), you may want to carefully\nconfigure a limited account instead of relying on the guest session.\nThis approach helps maintain necessary restrictions while still permitting safe usage by multiple people.\n\n> **Caution:**\n> Disabling guest access prevents temporary users from accessing your Mac without a user account.\n> This may impact **Find My** app and other temporary-access scenarios.\n\n### Technical Details\n\nThe script:\n\n- Modifies `/Library/Preferences/com.apple.loginwindow!GuestEnabled` [1] [2] [3] [6] [8].\n- Executes the `sysadminctl` command with `-guestAccount off`.\n  `sysadminctl` is a tool used to administer system user accounts [9].\n  `-guestAccount Off` option disables the guest account [9].\n\nThis script does not modify `/Library/Preferences/com.apple.loginwindow!Hide500Users` because this setting would\naffect both guest accounts and other system accounts [10] [11].\n\n**Note:** After running this script, the **Users & Groups** section in **System Preferences** may not\ncorrectly display the guest account status on older macOS versions [6].\n\n[1]: https://web.archive.org/web/20250123200241/https://www.tenable.com/audits/items/CIS_Apple_macOS_11_v1.1.0_L1.audit:153219403c9d852b574cc5ef59902392 \"6.1.3 Disable guest account login | Tenable® | www.tenable.com\"\n[2]: https://archive.ph/2025.01.12-201010/https://www.scaprepo.com/view.jsp?id=CCE-50057-9 \"SecPod SCAP Repo, a repository of SCAP Content (CVE, CCE, CPE, CWE, OVAL and XCCDF) | www.scaprepo.com\"\n[3]: https://web.archive.org/web/20241008165805/https://www.hexnode.com/mobile-device-management/help/script-to-enable-guest-user-on-mac/ \"Script to enable Guest User on Mac | www.hexnode.com\"\n[4]: https://archive.ph/2025.01.12-195712/https://support.apple.com/guide/mac-help/aside/glos8c20ac45/15.0/mac/15.0 \"Guest user - Apple Support | support.apple.com\"\n[5]: https://web.archive.org/web/20241125172444/https://www.stigviewer.com/stig/apple_macos_11_big_sur/2021-06-16/finding/V-230823 \"The macOS system must enforce access restrictions. | www.stigviewer.com\"\n[6]: https://archive.ph/2025.01.12-200100/https://gist.github.com/justinpawela/8a924f36f86bac2b563bf6832eefff25?permalink_comment_id=1893323%23gistcomment-1893323 \"Comment | Disable macOS Guest user account script | gist.github.com\"\n[7]: https://web.archive.org/web/20241125065056/https://www.stigviewer.com/stig/apple_os_x_10.13/2018-10-01/finding/V-81615 \"The macOS system must not have a guest account. | www.stigviewer.com\"\n[8]: https://web.archive.org/web/20240928201604/https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-179.pdf \"NIST Special Publication 800-179 (December 2016) | nvlpubs.nist.gov\"\n[9]: https://web.archive.org/web/20241125024856/https://ss64.com/mac/sysadminctl.html \"bg Man Page - macOS - SS64.com | ss64.com\"\n[10]: https://web.archive.org/web/20200418000246/https://stackoverflow.com/questions/17543231/hidden-accounts-on-osx#answer-17552759 \"macos - Hidden accounts on OSX - Stack Overflow | stackoverflow.com\"\n[11]: https://archive.ph/2025.01.12-204235/https://github.com/privacysexy-forks/atomic-red-team/blob/master/atomics/T1564.002/T1564.002.md \"atomic-red-team/atomics/T1564.002/T1564.002.md at master · privacysexy-forks/atomic-red-team · GitHub | github.com\""
+       ],
+       "code": "sudo defaults write '/Library/Preferences/com.apple.loginwindow' 'GuestEnabled' -bool NO\nif ! command -v 'sysadminctl' &> /dev/null; then\n    echo 'Skipping because \"sysadminctl\" is not found.'\nelse\n    sudo sysadminctl -guestAccount off\nfi",
+       "revertCode": "sudo defaults delete '/Library/Preferences/com.apple.loginwindow' 'GuestEnabled'"
+      },
+      {
+       "id": "Disable guest file sharing over SMB",
+       "name": "Disable guest file sharing over SMB",
+       "level": "strict",
+       "docs": [
+        "This script prevents anonymous (guest) users from accessing files shared over the SMB protocol.\n\nBy default, macOS allows guest users to access shared folders without authentication [1] [2].\n\nmacOS allows users to share entire systems or specific folders with others on a network [3].\nThis script impacts only SMB sharing [4], meaning that it has no impact on other file sharing alternatives.\nSMB (Server Message Block) is a network system that allows computers to share files [4] [5] [6].\nIt is commonly used to share files between Mac and Windows computers [7].\n\nThe Guest User feature in macOS lets people temporarily access a Mac without creating standard user accounts [8].\nAdditionally, Guest User accounts on macOS:\n\n- Do not require a password to log in [8]\n- Are restricted from changing system settings [8]\n- Cannot access the Mac remotely [8]\n- Automatically delete all files when logging out [8]\n- Can only use Safari when FileVault encryption is enabled [8]\n- Enable Mac location through **Find My** app if lost [8]\n\nDisabling SMB guest sharing blocks unauthorized access to shared folders.\nThis improves your security and privacy by preventing unauthorized users from:\n\n- Accessing your shared files and folders [4] [9]\n- Performing network reconnaissance [4]\n- Potentially exploiting system vulnerabilities for privilege escalation [4]\n\nThis security measure is recommended by major security organizations:\n\n- NIST (National Institute of Standards and Technology) - The official US government cybersecurity standards agency [9]\n- Center for Internet Security (CIS) - A leading nonprofit organization that creates security guidelines used worldwide [4]\n\nThis script may also provide a performance benefit by reducing overhead for guest connections.\n\n> **Caution:**\n> After using this script, you must manually add user accounts for anyone who needs to access your shared files [3].\n\n### Technical Details\n\nThe script:\n\n- Configures the system preference for guest access\n  (`/Library/Preferences/SystemConfiguration/com.apple.smb.server!AllowGuestAccess`) [4] [9]\n- Disables SMB guest access using the `sysadminctl` with `-smbGuestAccess off` option [10]\n  `sysadminctl` is a tool used to administer system user accounts [10].\n\n[1]: https://web.archive.org/web/20250123200241/https://www.tenable.com/audits/items/CIS_Apple_macOS_11_v1.1.0_L1.audit:153219403c9d852b574cc5ef59902392 \"6.1.3 Disable guest account login | Tenable® | www.tenable.com\"\n[2]: https://archive.ph/2025.01.12-201010/https://www.scaprepo.com/view.jsp?id=CCE-50057-9 \"SecPod SCAP Repo, a repository of SCAP Content (CVE, CCE, CPE, CWE, OVAL and XCCDF) | www.scaprepo.com\"\n[3]: https://web.archive.org/web/20240728041621/https://support.apple.com/en-gb/guide/mac-help/mh17131/mac \"Set up file sharing on Mac | support.apple.com\"\n[4]: https://web.archive.org/web/20250113201942/https://www.scaprepo.com/control.jsp?command=relation&relationId=CCE-50149-4 \"SecPod SCAP Repo, a repository of SCAP Content (CVE, CCE, CPE, CWE, OVAL and XCCDF) | scaprepo.com\"\n[5]: https://web.archive.org/web/20241125012504/https://learn.microsoft.com/en-gb/windows/win32/fileio/microsoft-smb-protocol-and-cifs-protocol-overview \"Microsoft SMB Protocol and CIFS Protocol Overview | learn.microsoft.com\"\n[6]: https://web.archive.org/web/20241226114905/https://learn.microsoft.com/en-us/windows-server/storage/file-server/file-server-smb-overview \"Overview of file sharing using the SMB 3 protocol in Windows Server | learn.microsoft.com\"\n[7]: https://web.archive.org/web/20250113191313/https://www.apple.com/server/docs/File_Services_TB_v10.4.pdf \"File Services | High-performance workgroup and Internet file sharingfor Mac, Windows, and Linux clients. | www.apple.com\"\n[8]: https://archive.ph/2025.01.12-195712/https://support.apple.com/guide/mac-help/aside/glos8c20ac45/15.0/mac/15.0 \"Guest user - Apple Support | support.apple.com\"\n[9]: https://web.archive.org/web/20240928201604/https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-179.pdf \"NIST Special Publication 800-179 (December 2016) | nvlpubs.nist.gov\"\n[10]: https://web.archive.org/web/20241125024856/https://ss64.com/mac/sysadminctl.html \"bg Man Page - macOS - SS64.com | ss64.com\""
+       ],
+       "code": "sudo defaults write '/Library/Preferences/SystemConfiguration/com.apple.smb.server' 'AllowGuestAccess' -bool NO\nif ! command -v 'sysadminctl' &> /dev/null; then\n    echo 'Skipping because \"sysadminctl\" is not found.'\nelse\n    sudo sysadminctl -smbGuestAccess off\nfi",
+       "revertCode": "sudo defaults delete '/Library/Preferences/SystemConfiguration/com.apple.smb.server' 'AllowGuestAccess'\nif ! command -v 'sysadminctl' &> /dev/null; then\n        >&2 echo 'Cannot revert because \"sysadminctl\" is not found.'\n    else\n        sudo sysadminctl -smbGuestAccess on\n    fi"
+      },
+      {
+       "id": "Disable guest file sharing over AFP",
+       "name": "Disable guest file sharing over AFP",
+       "level": "strict",
+       "docs": [
+        "This script prevents anonymous users from accessing shared files through the Apple Filing Protocol (AFP).\n\nAFP (Apple Filing Protocol) is a file-sharing protocol designed for Macs to facilitate network file sharing [1].\n\nBy default, macOS enables guest access to sharing services [2] [3].\nIt allows you to share files and folders with others on your network [4].\nThis configuration allows anyone to access specific shared folders without requiring permission [5] [6].\n\nThis script improves your privacy by preventing unauthorized users from accessing your shared files through AFP sharing.\nIt also protects your Mac from potential attacks where malicious users can store data in your system [5] or\ngain increased system access through guest sharing vulnerabilities [7].\n\nGuest access introduces multiple security risks:\n\n- Unauthorized users may access shared files [7]\n- Attackers may fill your hard drive by writing excessive data to guest-accessible folders,\n  potentially causing system crashes [5]\n- The system may be vulnerable to reconnaissance and privilege escalation attacks [7]\n\nThis script exclusively affects AFP file sharing [7] and does not impact:\n\n- File sharing through other protocols [1] [8]\n- Local guest user account functionality [9]\n- The **Find My app**'s ability to locate your Mac [9]\n- FileVault encryption [9]\n\nThis security measure is recommended by:\n\n- The U.S. National Institute of Standards and Technology (NIST) [8]\n- The Center for Internet Security (CIS), that provides best practices for securing IT systems [7]\n\nAfter running this script, configure access via System Settings to share files with specific users.\n\n> **Caution:** After running this script, users on your network will require explicit permission to access files shared from your Mac.\n\n### Technical Details\n\nThe script:\n\n- Disables guest access in AFP server preferences:\n  `/Library/Preferences/com.apple.AppleFileServer!guestAccess` [5] [6] [7] [8] [10].\n- Disables AFP guest access using the `sysadminctl` utility with the `-afpGuestAccess off` option [11]\n  `sysadminctl` is a tool used to administer system user accounts [11].\n- Restarts the file sharing service (`AppleFileServer`) to apply changes [5] [10]\n\n[1]: https://web.archive.org/web/20250113191313/https://www.apple.com/server/docs/File_Services_TB_v10.4.pdf \"File Services | High-performance workgroup and Internet file sharingfor Mac, Windows, and Linux clients. | www.apple.com\"\n[2]: https://web.archive.org/web/20250123200241/https://www.tenable.com/audits/items/CIS_Apple_macOS_11_v1.1.0_L1.audit:153219403c9d852b574cc5ef59902392 \"6.1.3 Disable guest account login | Tenable® | www.tenable.com\"\n[3]: https://archive.ph/2025.01.12-201010/https://www.scaprepo.com/view.jsp?id=CCE-50057-9 \"SecPod SCAP Repo, a repository of SCAP Content (CVE, CCE, CPE, CWE, OVAL and XCCDF) | www.scaprepo.com\"\n[4]: https://web.archive.org/web/20240728041621/https://support.apple.com/en-gb/guide/mac-help/mh17131/mac \"Set up file sharing on Mac | support.apple.com\"\n[5]: https://web.archive.org/web/20240421151410/https://events.ccc.de/congress/2004/fahrplan/files/95-macosx-insecurity-paper.pdf \"Practical Mac OS X Insecurity Security Concepts, Problems, and Exploits on Your Mac | cdn2.qualys.com/docs/release-notes | events.ccc.de\"\n[6]: https://web.archive.org/web/20071102090442/http://www.princeton.edu:80/~psg/unix/osx/osxsecurity.html \"OS X Security | www.princeton.edu\"\n[7]: https://web.archive.org/web/20250113201942/https://www.scaprepo.com/control.jsp?command=relation&relationId=CCE-50149-4 \"SecPod SCAP Repo, a repository of SCAP Content (CVE, CCE, CPE, CWE, OVAL and XCCDF) | scaprepo.com\"\n[8]: https://web.archive.org/web/20240928201604/https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-179.pdf \"NIST Special Publication 800-179 (December 2016) | nvlpubs.nist.gov\"\n[9]: https://archive.ph/2025.01.12-195712/https://support.apple.com/guide/mac-help/aside/glos8c20ac45/15.0/mac/15.0 \"Guest user - Apple Support | support.apple.com\"\n[10]: https://web.archive.org/web/20250123203912/https://cdn2.qualys.com/docs/release-notes/qualys-api-rti.pdf \"Qualys API Release Notes | cdn2.qualys.com\"\n[11]: https://web.archive.org/web/20241125024856/https://ss64.com/mac/sysadminctl.html \"bg Man Page - macOS - SS64.com | ss64.com\""
+       ],
+       "code": "sudo defaults write '/Library/Preferences/com.apple.AppleFileServer' 'guestAccess' -bool NO\nif ! command -v 'sysadminctl' &> /dev/null; then\n    echo 'Skipping because \"sysadminctl\" is not found.'\nelse\n    sudo sysadminctl -afpGuestAccess off\nfi\nsudo killall -HUP AppleFileServer",
+       "revertCode": "sudo defaults delete '/Library/Preferences/com.apple.AppleFileServer' 'guestAccess'\nif ! command -v 'sysadminctl' &> /dev/null; then\n        >&2 echo 'Cannot revert because \"sysadminctl\" is not found.'\n    else\n        sudo sysadminctl -afpGuestAccess on\n    fi\nsudo killall -HUP AppleFileServer"
+      }
+     ]
+    },
+    {
+     "id": "Disable unauthorized connections",
+     "name": "Disable unauthorized connections",
+     "docs": [],
+     "categories": [],
+     "scripts": [
+      {
+       "id": "Disable incoming SSH and SFTP remote logins",
+       "name": "Disable incoming SSH and SFTP remote logins",
+       "level": "standard",
+       "docs": [
+        "https://web.archive.org/web/20250313121640/https://osxdaily.com/2016/08/16/enable-ssh-mac-command-line/"
+       ],
+       "code": "echo 'yes' | sudo systemsetup -setremotelogin off",
+       "revertCode": "sudo systemsetup -setremotelogin on"
+      },
+      {
+       "id": "Disable the insecure TFTP service",
+       "name": "Disable the insecure TFTP service",
+       "level": "standard",
+       "docs": [
+        "https://web.archive.org/web/20241125172446/https://www.stigviewer.com/stig/apple_macos_11_big_sur/2021-06-16/finding/V-230813"
+       ],
+       "code": "sudo launchctl disable 'system/com.apple.tftpd'",
+       "revertCode": "sudo launchctl enable 'system/com.apple.tftpd'"
+      },
+      {
+       "id": "Disable Bonjour multicast advertising",
+       "name": "Disable Bonjour multicast advertising",
+       "level": "standard",
+       "docs": [
+        "https://web.archive.org/web/20241125192601/https://www.stigviewer.com/stig/apple_os_x_10.11/2017-04-06/finding/V-67593"
+       ],
+       "code": "sudo defaults write /Library/Preferences/com.apple.mDNSResponder.plist NoMulticastAdvertisements -bool true",
+       "revertCode": "sudo defaults write /Library/Preferences/com.apple.mDNSResponder.plist NoMulticastAdvertisements -bool false"
+      },
+      {
+       "id": "Disable insecure telnet protocol",
+       "name": "Disable insecure telnet protocol",
+       "level": "standard",
+       "docs": [
+        "https://web.archive.org/web/20241125065154/https://www.stigviewer.com/stig/apple_os_x_10.13/2020-09-11/finding/V-214882",
+        "https://web.archive.org/web/20241125030109/https://www.stigviewer.com/stig/apple_os_x_10.10_yosemite_workstation/2017-04-06/finding/V-59671"
+       ],
+       "code": "sudo launchctl disable system/com.apple.telnetd",
+       "revertCode": "sudo launchctl enable system/com.apple.telnetd"
+      }
+     ]
+    },
+    {
+     "id": "Disable printer sharing (IPP, LDP, SMB and Bonjour protocols)",
+     "name": "Disable printer sharing (IPP, LDP, SMB and Bonjour protocols)",
+     "docs": [
+      "https://web.archive.org/web/20250226180945/https://www.cups.org/doc/sharing.html",
+      "https://web.archive.org/web/20250228134603/https://www.cups.org/doc/security.html"
+     ],
+     "categories": [],
+     "scripts": [
+      {
+       "id": "Disable local printer sharing with other computers",
+       "name": "Disable local printer sharing with other computers",
+       "level": "standard",
+       "docs": [
+        "https://web.archive.org/web/20250313120855/https://www.cups.org/doc/man-cupsctl.html"
+       ],
+       "code": "cupsctl --no-share-printers",
+       "revertCode": "cupsctl --share-printers"
+      },
+      {
+       "id": "Disable printing from external addresses, including the internet",
+       "name": "Disable printing from external addresses, including the internet",
+       "level": "standard",
+       "docs": [
+        "https://web.archive.org/web/20250313120855/https://www.cups.org/doc/man-cupsctl.html"
+       ],
+       "code": "cupsctl --no-remote-any",
+       "revertCode": "cupsctl --remote-any"
+      },
+      {
+       "id": "Disable remote printer administration",
+       "name": "Disable remote printer administration",
+       "level": "standard",
+       "docs": [
+        "https://web.archive.org/web/20250313120855/https://www.cups.org/doc/man-cupsctl.html"
+       ],
+       "code": "cupsctl --no-remote-admin",
+       "revertCode": "cupsctl --remote-admin"
+      }
+     ]
+    }
+   ],
+   "scripts": [
+    {
+     "id": "Disable captive portal detection",
+     "name": "Disable captive portal detection",
+     "level": "strict",
+     "docs": [
+      "This script enhances your privacy and security by disabling automatic detection of captive\nportals, preventing unintended network connections.\nHowever, this change requires users to manually open a web browser to access such networks [1].\n\n### Overview of captive portals\n\nCaptive portals are also known as *subscription* or *Wi-Fi Hotspot* networks [2].\nThese are common in public places like coffee shops, hotels, and airports [2] [3] [4].\nThese portals redirect users to specific webpages where they must log in [2] [3] [4] [5] [6].\nTypically, this page requires users to enter personal details, like email and phone number,\nand agree to terms of service [2] [3] [5] [6].\nThis poses privacy risks because your personal details may be used for marketing or other purposes.\n\n### macOS captive portal flow\n\nOn macOS, when connecting to a WiFi network:\n\n1. The system checks for captive portals by sending requests to specific URLs [5] [6]:\n   - `http://captive.apple.com/hotspot-detect.html` (for OS X 10.10 Yosemite and newer [4]).\n   - `http://www.apple.com/library/test/success.html` (for OS X up to 10.9 Mavericks) [4] [6].\n2. If the request gets redirected, then Apple knows there is a portal [5].\n3. macOS opens a limited browser to allow login [4] [5] [6].\n   The browser used for this, called the 'Captive Network Assistant' [4] [7],\n   is found at `/System/Library/CoreServices/Captive Network Assistant.app` [7].\n   This browser is based on Safari [4].\n   Its limitation may cause issues with some networks [4].\n\n### Security and privacy concerns with captive portals\n\nUsing captive portals raises security and privacy issues:\n\n- **Data Collection and Monitoring:**\n  Captive portals often require you to submit personal details such as email and phone numbers [2] [3] [5],\n  which may be used for marketing or sales [3].\n  Additionally, they facilitate the tracking of your behaviors and activities, linking these to your identity [3].\n- **Data Leakage:**\n  Devices send data about network connections to Apple without user consent [5] [6], compromising privacy.\n- **False Sense of Security:**\n  The login window may falsely imply that networks with captive portals are more secure, which is not necessarily true [3].\n- **Misplaced Trust:**\n  Captive portals can alter HTTPS connections, causing frequent security warnings [3].\n  Ignoring these alerts can lower your security awareness [3].\n- **WISPr: Credential Theft and XML Attacks:**\n  Captive portals that use WISPr technology might expose users to risks of credential theft and attacks based on XML [5].\n- **False Captive Portals (Evil Twins):**\n  Fake captive portals, designed to look like legitimate ones, can steal sensitive information such as credit card\n  data and user credentials [6].\n- **Fraud/Fake Website due to MiTM Attacks:**\n  Attackers may exploit captive portals using HTML injection and cross-site scripting to deploy malicious code [6],\n  directing users to harmful sites or stealing data.\n- **Captive Portal Detection Interference:**\n  Some captive portals hinder or manipulate devices' built-in mechanisms for detecting and managing them [3].\n  This manipulation can broaden your device's exposure to attacks, potentially compromising its security.\n- **Unintended Application Launch:**\n  Devices may automatically open applications for captive portal logins without user consent [4] [6] [7],\n  risking unauthorized access and exposure to threats like malware.\n\n### Solution and impact\n\nDisabling captive portal detection stops automatic login page prompts.\nIt requires users to manually navigate to these pages when needed [1].\nThis change reduces the risk of automatic data collection and unwanted network interactions\nbut may inconvenience users frequently connecting to public networks.\n\nThis script disables the captive portal detection by modifying the system setting\n`/Library/Preferences/SystemConfiguration/com.apple.captive.control.plist!Active` [8].\n\nThis script does not:\n\n- Alter the system application (`/System/Library/CoreServices/Captive Network Assistant.app`),\n  which is protected by \"System Integrity Protection (SIP)\" [7].\n- Block captive portal hosts by manipulating DNS records [4] [6].\n  Instead, it disables automatic checks but allows manual access when needed [1].\n\n> **Caution:**\n> After disabling this feature, you must manually access network login pages at places like airports and cafes.\n> This may involve some technical steps.\n\n[1]: https://archive.ph/2024.06.07-084600/https://discussions.apple.com/thread/250195103?sortBy=best \"Force captive portal sign in page to open - Apple Community | discussions.apple.com\"\n[2]: https://web.archive.org/web/20240604205332/https://support.apple.com/en-us/102554 \"Use captive Wi-Fi networks on your iPhone or iPad - Apple Supportsupport.apple.com \"\n[3]: https://web.archive.org/web/20240530092050/https://www.eff.org/deeplinks/2017/08/how-captive-portals-interfere-wireless-security-and-privacy \"How Captive Portals Interfere With Wireless Security and Privacy | Electronic Frontier Foundation | eff.org\"\n[4]: https://web.archive.org/web/20170622064304/https://grpugh.wordpress.com/2014/10/29/an-undocumented-change-to-captive-network-assistant-settings-in-os-x-10-10-yosemite/ \"An undocumented change to Captive Network Assistant settings in OS X 10.10 Yosemite | On the Subject Of Macs | grpugh.wordpress.com\"\n[5]: https://web.archive.org/web/20240609154113/https://blog.erratasec.com/2010/09/apples-secret-wispr-request.html#.WdnPa5OyL6Y \"Errata Security: Apple's secret \\\"wispr\\\" request | blog.erratasec.com\"\n[6]: https://web.archive.org/web/20130407200745/http://www.divertednetworks.net/apple-captiveportal.html \"Disabling Mac OS Captive Portal Redirection | www.divertednetworks.net\"\n[7]: https://web.archive.org/web/20240604205338/https://apple.stackexchange.com/questions/45418/how-to-automatically-login-to-captive-portals-on-os-x/74473#74473 \"wifi - How to automatically login to captive portals on OS X? - Ask Different | apple.stackexchange.com\"\n[8]: https://web.archive.org/web/20240604205756/https://ilostmynotes.blogspot.com/2012/09/disable-captive-network-support-in-os-x.html \"Technical notes, my online memory: Disable Captive Network Support in OS X | ilostmynotes.blogspot.com\""
+     ],
+     "code": "sudo defaults write '/Library/Preferences/SystemConfiguration/com.apple.captive.control.plist' Active -bool false",
+     "revertCode": "sudo defaults delete '/Library/Preferences/SystemConfiguration/com.apple.captive.control.plist' Active"
+    }
+   ]
+  },
+  {
+   "id": "Privacy over security",
+   "name": "Privacy over security",
+   "docs": [],
+   "categories": [
+    {
+     "id": "Disable File Quarantine (tracks downloaded files and warns)",
+     "name": "Disable File Quarantine (tracks downloaded files and warns)",
+     "docs": [
+      "https://web.archive.org/web/20210319081714/https://support.apple.com/en-gb/HT202491"
+     ],
+     "categories": [
+      {
+       "id": "Clean File Quarantine from downloaded files",
+       "name": "Clean File Quarantine from downloaded files",
+       "docs": [],
+       "categories": [],
+       "scripts": [
+        {
+         "id": "Clear logs of all downloaded files from File Quarantine",
+         "name": "Clear logs of all downloaded files from File Quarantine",
+         "level": "strict",
+         "docs": [
+          "https://web.archive.org/web/20250313121036/https://www.macobserver.com/tips/how-to/your-mac-remembers-everything-you-download-heres-how-to-clear-download-history/",
+          "https://web.archive.org/web/20250313121055/https://eclecticlight.co/2019/04/25/%F0%9F%8E%97-quarantine-apps/",
+          "https://web.archive.org/web/20250313121059/https://eclecticlight.co/2017/12/11/xattr-com-apple-quarantine-the-quarantine-flag/",
+          "https://web.archive.org/web/20250313121104/https://eclecticlight.co/2017/08/14/show-me-your-metadata-extended-attributes-in-macos-sierra/"
+         ],
+         "code": "db_file=~/Library/Preferences/com.apple.LaunchServices.QuarantineEventsV2\ndb_query='delete from LSQuarantineEvent'\nif [ -f \"$db_file\" ]; then\n    echo \"Database exists at \\\"$db_file\\\"\"\n    if ls -lO \"$db_file\" | grep --silent 'schg'; then\n        sudo chflags noschg \"$db_file\"\n        echo \"Found and removed system immutable flag\"\n        has_system_immutable_flag=true\n    fi\n    if ls -lO \"$db_file\" | grep --silent 'uchg'; then\n        sudo chflags nouchg \"$db_file\"\n        echo \"Found and removed user immutable flag\"\n        has_user_immutable_flag=true\n    fi\n    sqlite3 \"$db_file\" \"$db_query\"\n    echo \"Executed the query \\\"$db_query\\\"\"\n    if [ \"$has_system_immutable_flag\" = true ] ; then\n        sudo chflags schg \"$db_file\"\n        echo \"Added system immutable flag back\"\n    fi\n    if [ \"$has_user_immutable_flag\" = true ] ; then\n        sudo chflags uchg \"$db_file\"\n        echo \"Added user immutable flag back\"\n    fi\nelse\n    echo \"No action needed, database does not exist at \\\"$db_file\\\"\"\nfi",
+         "revertCode": null
+        },
+        {
+         "id": "Clear File Quarantine attribute from downloaded files",
+         "name": "Clear File Quarantine attribute from downloaded files",
+         "level": null,
+         "docs": [
+          "https://web.archive.org/web/20250313121726/https://superuser.com/questions/28384/what-should-i-do-about-com-apple-quarantine"
+         ],
+         "code": "find ~/Downloads        \\\n        -type f         \\\n        -exec           \\\n            sh -c       \\\n                '\n                    attr=\"com.apple.quarantine\"\n                    file=\"{}\"\n                    if [[ $(xattr \"$file\") = *$attr* ]]; then\n                        if xattr -d \"$attr\" \"$file\" 2>/dev/null; then\n                            echo \"🧹 Cleaned attribute from \\\"$file\\\"\"\n                        else\n                            >&2 echo \"❌ Failed to clean attribute from \\\"$file\\\"\"\n                        fi\n                    else\n                        echo \"No attribute in \\\"$file\\\"\"\n                    fi\n                '       \\\n            {} \\;",
+         "revertCode": null
+        }
+       ]
+      },
+      {
+       "id": "Disable macOS File Quarantine tracking for downloaded files",
+       "name": "Disable macOS File Quarantine tracking for downloaded files",
+       "docs": [],
+       "categories": [],
+       "scripts": [
+        {
+         "id": "Disable downloaded file logging in quarantine",
+         "name": "Disable downloaded file logging in quarantine",
+         "level": "strict",
+         "docs": [
+          "https://web.archive.org/web/20250313121055/https://eclecticlight.co/2019/04/25/%F0%9F%8E%97-quarantine-apps/",
+          "https://web.archive.org/web/20250313121059/https://eclecticlight.co/2017/12/11/xattr-com-apple-quarantine-the-quarantine-flag/",
+          "https://web.archive.org/web/20250313121104/https://eclecticlight.co/2017/08/14/show-me-your-metadata-extended-attributes-in-macos-sierra/"
+         ],
+         "code": "file_to_lock=~/Library/Preferences/com.apple.LaunchServices.QuarantineEventsV2\nif [ -f \"$file_to_lock\" ]; then\n    sudo chflags schg \"$file_to_lock\"\n    echo \"Made file immutable at \\\"$file_to_lock\\\"\"\nelse\n    echo \"No action is needed, file does not exist at \\\"$file_to_lock\\\"\"\nfi",
+         "revertCode": "file_to_lock=~/Library/Preferences/com.apple.LaunchServices.QuarantineEventsV2\nif [ -f \"$file_to_lock\" ]; then\n    sudo chflags noschg \"$file_to_lock\"\n    echo \"Successfully reverted immutability from \\\"$file_to_lock\\\"\"\nelse\n    >&2 echo \"Cannot revert immutability, file does not exist at\\\"$file_to_lock\\\"\"\nfi"
+        },
+        {
+         "id": "Disable extended quarantine attribute for downloaded files (disables warning)",
+         "name": "Disable extended quarantine attribute for downloaded files (disables warning)",
+         "level": null,
+         "docs": [
+          "https://web.archive.org/web/20250313121721/https://apple.stackexchange.com/questions/373176/disable-the-use-of-the-com-apple-quarantine-extended-attribute-on-mojave",
+          "https://web.archive.org/web/20250313121701/https://superuser.com/questions/266176/is-there-some-way-to-disable-the-dialogs-shown-when-opening-an-application-for-t",
+          "https://web.archive.org/web/20250313121540/https://macos-defaults.com/misc/lsquarantine.html"
+         ],
+         "code": "sudo defaults write com.apple.LaunchServices 'LSQuarantine' -bool NO",
+         "revertCode": "sudo defaults delete com.apple.LaunchServices 'LSQuarantine'"
+        }
+       ]
+      }
+     ],
+     "scripts": []
+    },
+    {
+     "id": "Disable Gatekeeper (enforces code-signing)",
+     "name": "Disable Gatekeeper (enforces code-signing)",
+     "docs": [],
+     "categories": [],
+     "scripts": [
+      {
+       "id": "Disable Gatekeeper's automatic reactivation",
+       "name": "Disable Gatekeeper's automatic reactivation",
+       "level": null,
+       "docs": [
+        "https://web.archive.org/web/20250313121531/https://osxdaily.com/2015/11/05/stop-gatekeeper-auto-rearm-mac-os-x/",
+        "https://web.archive.org/web/20230327050142/https://www.cnet.com/tech/computing/how-to-disable-gatekeeper-permanently-on-os-x/"
+       ],
+       "code": "sudo defaults write /Library/Preferences/com.apple.security GKAutoRearm -bool true",
+       "revertCode": "sudo defaults write /Library/Preferences/com.apple.security GKAutoRearm -bool false"
+      },
+      {
+       "id": "Disable Gatekeeper",
+       "name": "Disable Gatekeeper",
+       "level": null,
+       "docs": [
+        "https://web.archive.org/web/20240523173608/https://www.manpagez.com/man/8/spctl/",
+        "https://web.archive.org/web/20240810103202/https://krypted.com/mac-security/manage-gatekeeper-from-the-command-line-in-mountain-lion/",
+        "https://web.archive.org/web/20250313121525/https://community.jamf.com/t5/jamf-pro/users-can-t-change-password-greyed-out/m-p/54228"
+       ],
+       "code": "os_major_ver=$(sw_vers -productVersion | awk -F \".\" '{print $1}')\nos_minor_ver=$(sw_vers -productVersion | awk -F \".\" '{print $2}')\nif [[ $os_major_ver -le 10 \\\n        || ( $os_major_ver -eq 10 && $os_minor_ver -lt 7 ) \\\n    ]]; then\n    echo \"No action needed, Gatekeeper is not available this OS version\"\nelse\n    gatekeeper_status=\"$(spctl --status | awk '/assessments/ {print $2}')\"\n    if [ $gatekeeper_status = \"disabled\" ]; then\n        echo \"No action needed, Gatekeeper is already disabled\"\n    elif [ $gatekeeper_status = \"enabled\" ]; then\n        sudo spctl --master-disable\n        sudo defaults write '/var/db/SystemPolicy-prefs' 'enabled' -string 'no'\n        echo \"Disabled Gatekeeper\"\n    else\n        >&2 echo \"Unknown gatekeeper status: $gatekeeper_status\"\n    fi\nfi",
+       "revertCode": "os_major_ver=$(sw_vers -productVersion | awk -F \".\" '{print $1}')\nos_minor_ver=$(sw_vers -productVersion | awk -F \".\" '{print $2}')\nif [[ $os_major_ver -le 10 \\\n        || ( $os_major_ver -eq 10 && $os_minor_ver -lt 7 ) \\\n    ]]; then\n    >&2 echo \"Gatekeeper is not available in this OS version\"\nelse\n    gatekeeper_status=\"$(spctl --status | awk '/assessments/ {print $2}')\"\n    if [ $gatekeeper_status = \"disabled\" ]; then\n        sudo spctl --master-enable\n        sudo defaults write '/var/db/SystemPolicy-prefs' 'enabled' -string 'yes'\n        echo \"Enabled Gatekeeper\"\n    elif [ $gatekeeper_status = \"enabled\" ]; then\n        echo \"No action needed, Gatekeeper is already enabled\"\n    else\n        >&2 echo \"Unknown Gatekeeper status: $gatekeeper_status\"\n    fi\nfi"
+      }
+     ]
+    },
+    {
+     "id": "Disable automatic updates",
+     "name": "Disable automatic updates",
+     "docs": [
+      "This category contains scripts to disable automatic operating system updates.\n\nDisabling automatic updates gives users full control over when and which updates are applied to their system.\nIt improves privacy by preventing unwanted data collection, new vulnerabilities and unapproved changes to system settings.\n\n> **Caution**:\n> Disabling automatic updates can leave your system vulnerable to unpatched exploits.\n> Manually check and apply updates to stay protected."
+     ],
+     "categories": [],
+     "scripts": [
+      {
+       "id": "Disable automatic checks for updates",
+       "name": "Disable automatic checks for updates",
+       "level": null,
+       "docs": [
+        "https://archive.ph/2024.03.21-180353/https://developer.apple.com/documentation/devicemanagement/softwareupdate"
+       ],
+       "code": "# For OS X Yosemite and newer (>= 10.10)\nsudo defaults write /Library/Preferences/com.apple.SoftwareUpdate 'AutomaticCheckEnabled' -bool false",
+       "revertCode": "# For OS X Yosemite and newer (>= 10.10)\nsudo defaults write /Library/Preferences/com.apple.SoftwareUpdate 'AutomaticCheckEnabled' -bool true"
+      },
+      {
+       "id": "Disable automatic downloads for updates",
+       "name": "Disable automatic downloads for updates",
+       "level": null,
+       "docs": [
+        "https://archive.ph/2024.03.21-180353/https://developer.apple.com/documentation/devicemanagement/softwareupdate"
+       ],
+       "code": "# For OS X Yosemite and newer (>= 10.10)\nsudo defaults write /Library/Preferences/com.apple.SoftwareUpdate 'AutomaticDownload' -bool false",
+       "revertCode": "# For OS X Yosemite and newer (>= 10.10)\nsudo defaults write /Library/Preferences/com.apple.SoftwareUpdate 'AutomaticDownload' -bool true"
+      },
+      {
+       "id": "Disable automatic installation of macOS updates",
+       "name": "Disable automatic installation of macOS updates",
+       "level": null,
+       "docs": [
+        "This script stops macOS from automatically installing updates.\n\nThis script improves privacy by reducing unwanted data collection and ensuring updates don't change\nsettings or data without your approval.\n\nThe Center for Internet Security (CIS) advises against automatic updates in scenarios where changes require\nthorough testing and approval processes to avoid operational disruptions [1] [2] [3] [4].\n\nThis script configures following to stop macOS from installing updates automatically:\n\n1. `/Library/Preferences/com.apple.commerce!AutoUpdateRestartRequired`:\n    This preference stops the system from automatically installing macOS updates [1] [2] [3] [4] [5] [6] [7] [8].\n    By doing this, updates will only be installed when you decide, giving you a chance to check them first [1] [2] [3] [4] [5] [6] [7] [8].\n    This setting applies to OS X Yosemite through macOS High Sierra [7] [9].\n\n2. `/Library/Preferences/com.apple.commerce!AutomaticallyInstallMacOSUpdates`:\n    Changing this setting stops macOS from installing updates automatically [3] [5] [9] [10], giving you control over when to update.\n    If restricts the *Install macOS Updates* option and prevents the user from changing the option [10].\n    While this setting enhances privacy, it's generally not advised by NIST due to potential security risks [9].\n    This setting applies to macOS Mojave and newer versions [9].\n\n> **Caution**: Disabling automatic updates requires you to manually check and apply updates to stay protected against security threats [1] [2] [3] [4].\n\n[1]: https://web.archive.org/web/20240321165149/https://www.tenable.com/audits/items/CIS_Apple_macOS_10.12_v1.1.0_Level_1.audit:e02dfdd6bec9556a3ce537f60b91b549 \"CIS Apple macOS 10.12 L1 v1.1.0 | 1.5 Enable OS X update installs | Tenable®\"\n[2]: https://web.archive.org/web/20240321165851/https://paper.bobylive.com/Security/CIS/CIS_Apple_macOS_10_13_Benchmark_v1_1_0---PDF.pdf \"CIS Apple macOS 10.13 Benchmark v1.1.0 | paper.bobylive.com\"\n[3]: https://web.archive.org/web/20240321170400/https://www.tenable.com/audits/items/CIS_Apple_macOS_13.0_Ventura_v1.0.0_L1.audit:fe03c59a39c7c949507ff20d07f89993 \"1.4 Ensure Install of macOS Updates Is Enabled | Tenable® | www.tenable.com\"\n[4]: https://web.archive.org/web/20240321170036/https://paper.bobylive.com/Security/CIS/CIS_Apple_macOS_10_14_Benchmark_v1_4_0_PDF.pdf \"CIS Apple macOS 10.14 Benchmark v1.4.0 | paper.bobylive.com\"\n[5]: https://web.archive.org/web/20240321164917/https://www.ncsc.gov.uk/files/macos_provisioning_script.sh_.txt \"macOS provisioning script | UK National Cyber Security Centre | www.ncsc.gov.uk\"\n[6]: https://web.archive.org/web/20240321165118/https://macadminsdoc.readthedocs.io/en/master/Profiles-and-Settings/OS-X-Updates.html \"macOS Updates — MacAdmins Community Documentation documentation | macadminsdoc.readthedocs.io\"\n[7]: https://web.archive.org/web/20240321165304/https://derflounder.wordpress.com/2014/12/29/managing-automatic-app-store-and-os-x-update-installation-on-yosemite/ \"Managing automatic App Store and OS X update installation on Yosemite | Der Flounder | derflounder.wordpress.com\"\n[8]: https://web.archive.org/web/20240321170034/https://krypted.com/mac-os-x/app-store-preferences-set-server-5-4-macos-high-sierra/ \"App Store Preferences To Set In On Server 5.4 for macOS High Sierra – krypted | krypted.com\"\n[9]: https://web.archive.org/web/20240321170251/https://derflounder.wordpress.com/2018/12/28/enabling-automatic-macos-software-updates-for-os-x-yosemite-through-macos-mojave/ \"Enabling automatic macOS software updates for OS X Yosemite through macOS Mojave | Der Flounder | derflounder.wordpress.com\"\n[10]: https://archive.ph/2024.03.21-180353/https://developer.apple.com/documentation/devicemanagement/softwareupdate \"SoftwareUpdate | Apple Developer Documentation | developer.apple.com\"\n[11]: https://web.archive.org/web/20240321165931/https://csrc.nist.gov/CSRC/media/Projects/national-vulnerability-database/documents/CCE/CCE-macos_monterey.xls \"CCE-91129-7 | CCE-macos_monterey.xls | Sheet 1 - NIST Computer Security Resource Center | csrc.nist.gov\""
+       ],
+       "code": "# For OS X Yosemite through macOS High Sierra (>= 10.10 && < 10.14)\nsudo defaults write /Library/Preferences/com.apple.commerce 'AutoUpdateRestartRequired' -bool false\n# For Mojave and newer (>= 10.14)\nsudo defaults write /Library/Preferences/com.apple.SoftwareUpdate 'AutomaticallyInstallMacOSUpdates' -bool false",
+       "revertCode": "# For OS X Yosemite through macOS High Sierra (>= 10.10 && < 10.14)\nsudo defaults write /Library/Preferences/com.apple.commerce 'AutoUpdateRestartRequired' -bool true\n# For Mojave and newer (>= 10.14)\nsudo defaults write /Library/Preferences/com.apple.SoftwareUpdate 'AutomaticallyInstallMacOSUpdates' -bool true"
+      },
+      {
+       "id": "Disable automatic app updates from the App Store",
+       "name": "Disable automatic app updates from the App Store",
+       "level": null,
+       "docs": [
+        "This script disables automatic app updates [1] [2] [3] [4] from the App Store [5] [6] [7] [8] [9] [10] [11] [12] [13].\nIt prevents automatic installation of application updates as soon as they become available from Apple [2] [3] [6] [9] [11] [12] [13].\nThus, applications are updated only when you choose to do so [5].\n\nDisabling automatic updates prevents unexpected app behavior or settings changes.\nIt helps you to maintain your current app configurations and privacy settings.\nIt also protects against potential zero-day vulnerabilities in your apps.\nThis gives you the ability to choose which updates to install and when, enabling you to review the details of updates before deciding to proceed.\n\nThe script modifies the following settings:\n\n1. `/Library/Preferences/com.apple.commerce!AutoUpdate`:\n    Disables automated app updates [1] [2] [3] [6] [9] [10] [13] from the App Store [7] [8].\n    This setting applies to OS X Yosemite and newer versions [1].\n2. `/Library/Preferences/com.apple.SoftwareUpdate!AutomaticallyInstallAppUpdates`:\n    Stops the automatic installation of app updates [1] [4] from App Store [9] [10] [11] [12] [13].\n    It deselects the *Install app updates from the App Store* option and prevents the user from changing the option [10].\n    While this setting enhances privacy, it's generally not advised by NIST due to potential security risks [4].\n    This setting applies to macOS Mojave and newer versions [1].\n\n> **Caution**:\n> Disabling app updates means you should manually check for and install important security patches for every application\n> to protect against vulnerabilities [2] [3] [5] [6] [9] [11] [12] [13].\n\n[1]: https://web.archive.org/web/20240321170251/https://derflounder.wordpress.com/2018/12/28/enabling-automatic-macos-software-updates-for-os-x-yosemite-through-macos-mojave/ \"Enabling automatic macOS software updates for OS X Yosemite through macOS Mojave | Der Flounder | derflounder.wordpress.com\"\n[2]: https://web.archive.org/web/20240321190032/https://www.irs.gov/pub/irs-utl/safeguards-scsem-macosx-v6-1-093021.xlsx \"SCSEM OSX 10.14 | Internal Revenue Service Office of Safeguards | www.irs.gov\"\n[3]: https://web.archive.org/web/20240321170036/https://paper.bobylive.com/Security/CIS/CIS_Apple_macOS_10_14_Benchmark_v1_4_0_PDF.pdf \"CIS Apple macOS 10.14 Benchmark v1.4.0 | paper.bobylive.com\"\n[5]: https://web.archive.org/web/20240321190244/https://github-wiki-see.page/m/edamametechnologies/threatmodels/wiki/threatmodel-macOS-EN \"threatmodel macOS EN - edamametechnologies/threatmodels GitHub Wiki | github-wiki-see.page\"\n[6]: https://web.archive.org/web/20240321190315/https://www.tenable.com/audits/items/CIS_Apple_macOS_14.0_Sonoma_v1.0.0_L1.audit:66d3b86318384ba7947a3409e0c6e902 \"1.5 Ensure Install Application Updates from the App Store Is E... | Tenable® | www.tenable.com\"\n[7]: https://web.archive.org/web/20240321165304/https://derflounder.wordpress.com/2014/12/29/managing-automatic-app-store-and-os-x-update-installation-on-yosemite/ \"Managing automatic App Store and OS X update installation on Yosemite | Der Flounder | derflounder.wordpress.com\"\n[8]: https://web.archive.org/web/20240321190410/https://krypted.com/mac-security/app-store-preferences-set-server-5-2-macos-sierra/ \"App Store Preferences To Set In On Server 5.2 for macOS Sierra – krypted | krypted.com\"\n[4]: https://web.archive.org/web/20240321165931/https://csrc.nist.gov/CSRC/media/Projects/national-vulnerability-database/documents/CCE/CCE-macos_monterey.xls \"CCE-91129-7 | CCE-macos_monterey.xls | Sheet 1 - NIST Computer Security Resource Center | csrc.nist.gov\"\n[9]: https://web.archive.org/web/20240321190114/https://www.irs.gov/pub/irs-utl/safeguards-scsem-macosx.xlsx \"SCSEM OSX 13.0 | Internal Revenue Service Office of Safeguards | www.irs.gov\"\n[10]: https://archive.ph/2024.03.21-180353/https://developer.apple.com/documentation/devicemanagement/softwareupdate \"SoftwareUpdate | Apple Developer Documentation | developer.apple.com\"\n[11]: https://web.archive.org/web/20240321190122/https://paper.bobylive.com/Security/CIS/CIS_Apple_macOS_12_0_Monterey_Benchmark_v1_0_0.pdf \"CIS Apple macOS 12.0 Monterey | CIS Benchmarks | paper.bobylive.com\"\n[12]: https://web.archive.org/web/20240321190537/https://www.tenable.com/audits/items/CIS_Apple_macOS_11_v2.0.0_L1.audit:55e8759872dce781b8dbc5a3f42e23b9 \"1.4 Ensure Installation of App Update Is Enabled | Tenable® | www.tenable.com\"\n[13]: https://web.archive.org/web/20240321164917/https://www.ncsc.gov.uk/files/macos_provisioning_script.sh_.txt \"macOS provisioning script | UK National Cyber Security Centre | www.ncsc.gov.uk\""
+       ],
+       "code": "# For OS X Yosemite and newer (>= 10.10)\nsudo defaults write /Library/Preferences/com.apple.commerce 'AutoUpdate' -bool false\n# For Mojave and newer (>= 10.14)\nsudo defaults write /Library/Preferences/com.apple.SoftwareUpdate 'AutomaticallyInstallAppUpdates' -bool false",
+       "revertCode": "# For OS X Yosemite and newer\nsudo defaults write /Library/Preferences/com.apple.commerce 'AutoUpdate' -bool true\n# For Mojave and newer (>= 10.14)\nsudo defaults write /Library/Preferences/com.apple.SoftwareUpdate 'AutomaticallyInstallAppUpdates' -bool true"
+      },
+      {
+       "id": "Disable macOS beta release installation",
+       "name": "Disable macOS beta release installation",
+       "level": null,
+       "docs": [
+        "https://web.archive.org/web/20170106103856/https://support.apple.com/en-gb/HT203018"
+       ],
+       "code": "# For OS X Yosemite and newer (>= 10.10)\nsudo defaults write /Library/Preferences/com.apple.SoftwareUpdate 'AllowPreReleaseInstallation' -bool false",
+       "revertCode": "# For OS X Yosemite and newer (>= 10.10)\nsudo defaults write /Library/Preferences/com.apple.SoftwareUpdate 'AllowPreReleaseInstallation' -bool true"
+      },
+      {
+       "id": "Disable automatic installation for configuration data (e.g. XProtect, Gatekeeper, MRT)",
+       "name": "Disable automatic installation for configuration data (e.g. XProtect, Gatekeeper, MRT)",
+       "level": null,
+       "docs": [
+        "https://web.archive.org/web/20240321170251/https://derflounder.wordpress.com/2018/12/28/enabling-automatic-macos-software-updates-for-os-x-yosemite-through-macos-mojave/"
+       ],
+       "code": "# For OS X Yosemite and newer (>= 10.10)\nsudo defaults write /Library/Preferences/com.apple.SoftwareUpdate 'ConfigDataInstall' -bool false",
+       "revertCode": "# For OS X Yosemite and newer (>= 10.10)\nsudo defaults write /Library/Preferences/com.apple.SoftwareUpdate 'ConfigDataInstall' -bool true"
+      },
+      {
+       "id": "Disable automatic installation for system data files and security updates",
+       "name": "Disable automatic installation for system data files and security updates",
+       "level": null,
+       "docs": [
+        "This script stops automatic installations of critical updates [1],\nincluding security [1] [2] [3] [4] [5] [6] [7] and system data file [1] [8] updates.\n\nIt improves privacy by providing:\n\n- **Control Over Update Timing**:\n  Users can review updates before installation to ensure they meet privacy standards and do not introduce\n  unwanted telemetry or changes.\n- **Reduced External Communications**:\n  Reduces how often it connects to update servers, potentially protection user information.\n\nThe script configures the `/Library/Preferences/com.apple.SoftwareUpdate!CriticalUpdateInstall` setting [1] [4] [5] [7] [8].\nThis action prevents automatic downloads and installations of updates [1].\nIt also prevents users from changing the Install system data files and security updates option manually [1].\nThis script is compatible with OS X Yosemite and later versions [6] [8].\n\nThe revert script triggers `softwareupdate --background-critical` to install any pending critical updates directly [2] [9].\n\n> **Caution:**\n> Only disable automatic updates if you're committed to manually installing them quickly to maintain your computer's security [4] [5] [8].\n> It's important to install updates soon to protect your computer. [4] [5] [8].\n>\n> This script disables:\n>\n> - Definition updates for **XProtect** and **Gatekeeper** that keep your computer safe from new threats [5].\n> - **Rapid Security Response** [10] [11].\n>   **Rapid Security Responses** are software releases providing important security improvements between standard updates [12].\n\n[1]: https://archive.ph/2024.03.21-180353/https://developer.apple.com/documentation/devicemanagement/softwareupdate \"SoftwareUpdate | Apple Developer Documentation | developer.apple.com\"\n[2]: https://web.archive.org/web/20240321201417/https://derflounder.wordpress.com/2014/12/24/managing-os-xs-automatic-security-updates/ \"Managing OS X’s automatic security updates | Der Flounder | derflounder.wordpress.com\"\n[3]: https://web.archive.org/web/20240321165118/https://macadminsdoc.readthedocs.io/en/master/Profiles-and-Settings/OS-X-Updates.html \"macOS Updates — MacAdmins Community Documentation documentation | macadminsdoc.readthedocs.io\"\n[4]: https://web.archive.org/web/20240321165931/https://csrc.nist.gov/CSRC/media/Projects/national-vulnerability-database/documents/CCE/CCE-macos_monterey.xls \"CCE-91129-7 | CCE-macos_monterey.xls | Sheet 1 - NIST Computer Security Resource Center | csrc.nist.gov\"\n[5]: https://web.archive.org/web/20240321201450/https://paper.bobylive.com/Security/CIS/CIS_Apple_OSX_10_9_Benchmark_v1_3_0.pdf \"CIS Apple OSX 10.9 Benchmark | paper.bobylive.com\"\n[6]: https://web.archive.org/web/20240321201643/https://derflounder.wordpress.com/2014/12/27/managing-automatic-installation-of-configdata-and-security-software-updates-on-yosemite/ \"Managing automatic installation of ConfigData and security software updates on Yosemite | Der Flounder | derflounder.wordpress.com\"\n[7]: https://web.archive.org/web/20240321201652/https://ss64.com/mac/syntax-defaults.html \"System preference settings for macOS - macOS - SS64.com | ss64.com\"\n[8]: https://web.archive.org/web/20240321201436/https://www.tenable.com/audits/items/CIS_OSX_10.10_v1.2.0_L1.audit:97f36c2eaa06045e85a1beff1a76a088 \"1.4 Enable system data files and security update installs - 'C... | Tenable® | www.tenable.com\"\n[9]: https://web.archive.org/web/20240321201406/https://managingosx.wordpress.com/2013/04/30/undocumented-options/ \"Undocumented options – Managing OS X | managingosx.wordpress.com\"\n[10]: https://web.archive.org/web/20240321201558/https://www.intuneirl.com/rapid-security-response/ \"Managing Rapid Security Response on Apple Devices | www.intuneirl.com\"\n[11]: https://web.archive.org/web/20240321201614/https://onsitegroup.co.za/rapid-security-response/ \"Rapid security response - Onsite | onsitegroup.co.za\"\n[12]: https://web.archive.org/web/20240321201623/https://support.apple.com/en-us/102657 \"About Rapid Security Responses for iOS, iPadOS, and macOS - Apple Support | support.apple.com\""
+       ],
+       "code": "# For OS X Yosemite and newer (>= 10.10)\nsudo defaults write /Library/Preferences/com.apple.SoftwareUpdate 'CriticalUpdateInstall' -bool false",
+       "revertCode": "# For OS X Yosemite and newer (>= 10.10)\nsudo defaults write /Library/Preferences/com.apple.SoftwareUpdate 'CriticalUpdateInstall' -bool true\n# Trigger background check with normal scan (critical updates only)\nsudo softwareupdate --background-critical"
+      }
+     ]
+    }
+   ],
+   "scripts": [
+    {
+     "id": "Disable library validation entitlement (library signature validation)",
+     "name": "Disable library validation entitlement (library signature validation)",
+     "level": null,
+     "docs": [
+      "- [Disable Library Validation Entitlement | Apple Developer Documentation | developer.apple.com](https://archive.ph/2024.07.19-101811/https://developer.apple.com/documentation/bundleresources/entitlements/com_apple_security_cs_disable-library-validation)\n- [Forbidden Commands to Speed Up macOS | www.naut.ca](https://web.archive.org/web/20240625020749/https://www.naut.ca/blog/2020/11/13/forbidden-commands-to-liberate-macos/)\n- [macEnhance | macEnhance.com](https://web.archive.org/web/20220622212008/https://www.macenhance.com/docs/general/sip-library-validation.html)"
+     ],
+     "code": "sudo defaults write /Library/Preferences/com.apple.security.libraryvalidation.plist 'DisableLibraryValidation' -bool true",
+     "revertCode": "sudo defaults write /Library/Preferences/com.apple.security.libraryvalidation.plist 'DisableLibraryValidation' -bool false"
+    }
+   ]
+  }
+ ]
+}
