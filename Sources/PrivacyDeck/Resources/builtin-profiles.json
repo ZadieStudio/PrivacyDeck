@@ -1,0 +1,125 @@
+{
+ "formatVersion": 1,
+ "profiles": [
+  {
+   "id": "builtin.everyday",
+   "name": "Everyday Privacy",
+   "icon": "hand.raised",
+   "summary": "Turns off ad tracking, Siri data collection and app telemetry, and turns on the firewall and lock-on-wake. Changes settings only; deletes nothing, and every item can be reverted.",
+   "tweakIDs": [
+    "Disable personalized advertisements and identifier tracking",
+    "Disable participation in Siri data collection",
+    "Disable automatic storage of documents in iCloud Drive",
+    "Disable online spell correction",
+    "Disable display of recent applications on Dock",
+    "Disable Homebrew user behavior analytics",
+    "Disable NET Core CLI telemetry",
+    "Disable PowerShell Core telemetry",
+    "Disable Firefox telemetry",
+    "Disable Microsoft Office telemetry",
+    "Enable application firewall",
+    "Enable firewall logging",
+    "Enable stealth mode",
+    "Enable password requirement for waking from sleep or screen saver",
+    "Enable session lock five seconds after screen saver initiation"
+   ]
+  },
+  {
+   "id": "builtin.hardened",
+   "name": "Hardened Mac",
+   "icon": "lock.shield",
+   "summary": "Firewall with stealth mode, lock on wake, no guest access, and incoming SSH, telnet, TFTP, remote management, remote Apple events and printer sharing all off. Skip \u201cDisable incoming SSH\u201d if you SSH into this Mac.",
+   "tweakIDs": [
+    "Enable application firewall",
+    "Enable firewall logging",
+    "Enable stealth mode",
+    "Disable automatic incoming connections for signed apps",
+    "Disable automatic incoming connections for downloaded signed apps",
+    "Enable password requirement for waking from sleep or screen saver",
+    "Enable session lock five seconds after screen saver initiation",
+    "Disable guest account login",
+    "Disable guest file sharing over SMB",
+    "Disable guest file sharing over AFP",
+    "Disable incoming SSH and SFTP remote logins",
+    "Disable the insecure TFTP service",
+    "Disable insecure telnet protocol",
+    "Disable remote Apple events",
+    "Disable remote management service",
+    "Disable local printer sharing with other computers",
+    "Disable printing from external addresses, including the internet",
+    "Disable remote printer administration"
+   ]
+  },
+  {
+   "id": "builtin.springclean",
+   "name": "Spring Clean",
+   "icon": "sparkles",
+   "summary": "A one-off cleanup of caches, logs and leftover files. It won't sign you out of anything: cookies, saved passwords, browser history and backups are left alone. Run it occasionally; it can't be undone.",
+   "tweakIDs": [
+    "Clear DNS cache",
+    "Clear inactive memory",
+    "Clear CUPS printer job cache",
+    "Clear installation logs",
+    "Clear system application logs",
+    "Clear user application logs",
+    "Clear Mail app logs",
+    "Clear system maintenance logs",
+    "Clear Chrome cache",
+    "Clear Firefox cache",
+    "Clear Firefox crash reports",
+    "Clear Safari URL bar web page icons",
+    "Clear Safari webpage previews (thumbnails)",
+    "Clear Adobe cache",
+    "Clear Dropbox cache",
+    "Clear Google Drive File Stream cache",
+    "Clear Xcode's derived data and archives",
+    "Clear Homebrew cache",
+    "Clear NPM cache",
+    "Clear Yarn cache",
+    "Clear Gradle cache",
+    "Clear Composer cache",
+    "Clear Pyenv-Virtualenv cache"
+   ]
+  },
+  {
+   "id": "builtin.developer",
+   "name": "Developer",
+   "icon": "hammer",
+   "summary": "Turns off telemetry for Homebrew, .NET, PowerShell, Firefox and Office, and clears the Xcode, Homebrew, npm, Yarn, Gradle, Composer and pyenv caches. Leaves SSH, Bonjour and Spotlight alone.",
+   "tweakIDs": [
+    "Disable Homebrew user behavior analytics",
+    "Disable NET Core CLI telemetry",
+    "Disable PowerShell Core telemetry",
+    "Disable Firefox telemetry",
+    "Disable Microsoft Office telemetry",
+    "Clear Xcode's derived data and archives",
+    "Clear Homebrew cache",
+    "Clear NPM cache",
+    "Clear Yarn cache",
+    "Clear Gradle cache",
+    "Clear Composer cache",
+    "Clear Pyenv-Virtualenv cache",
+    "Enable application firewall",
+    "Enable firewall logging",
+    "Enable stealth mode"
+   ]
+  },
+  {
+   "id": "builtin.travel",
+   "name": "Travel / Public Wi-Fi",
+   "icon": "airplane",
+   "summary": "Makes this Mac harder to find and reach on shared networks: firewall with stealth mode, AirDrop off, Bonjour advertising off, lock on wake. Captive-portal detection stays on so hotel Wi-Fi logins still work.",
+   "tweakIDs": [
+    "Enable application firewall",
+    "Enable firewall logging",
+    "Enable stealth mode",
+    "Disable automatic incoming connections for signed apps",
+    "Disable automatic incoming connections for downloaded signed apps",
+    "Disable AirDrop file sharing",
+    "Disable Bonjour multicast advertising",
+    "Enable password requirement for waking from sleep or screen saver",
+    "Enable session lock five seconds after screen saver initiation"
+   ]
+  }
+ ]
+}

@@ -28,6 +28,11 @@ struct SidebarView: View {
                         .tag(SidebarItem.category(cat.id))
                 }
             }
+            Section("Built-in Profiles") {
+                ForEach(model.builtInProfiles) { b in
+                    builtInRow(b)
+                }
+            }
             Section {
                 if model.profiles.isEmpty {
                     Text("Save a selection as a profile to reuse it on this or another Mac.")
@@ -39,7 +44,7 @@ struct SidebarView: View {
                 }
             } header: {
                 HStack {
-                    Text("Profiles")
+                    Text("My Profiles")
                     Spacer()
                     Button { model.importProfile() } label: { Image(systemName: "square.and.arrow.down") }
                         .buttonStyle(.plain)
@@ -69,6 +74,33 @@ struct SidebarView: View {
         } icon: {
             Image(systemName: icon)
         }
+    }
+
+    private func builtInRow(_ b: BuiltInProfile) -> some View {
+        let isActive = model.activeBuiltInID == b.id
+        return Button {
+            model.load(b)
+        } label: {
+            Label {
+                HStack {
+                    Text(b.name).lineLimit(1)
+                    if isActive && model.activeProfileIsDirty {
+                        Text("edited").font(.caption2).foregroundStyle(.orange)
+                    }
+                    Spacer()
+                    Text("\(b.tweakIDs.count)").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                }
+            } icon: {
+                Image(systemName: b.icon).symbolVariant(isActive ? .fill : .none)
+                    .foregroundStyle(isActive ? Color.accentColor : .secondary)
+            }
+        }
+        .buttonStyle(.plain)
+        .contextMenu {
+            Button("Load") { model.load(b) }
+            Button("Duplicate to Edit") { model.duplicate(b) }
+        }
+        .help(b.summary)
     }
 
     private func profileRow(_ p: Profile) -> some View {

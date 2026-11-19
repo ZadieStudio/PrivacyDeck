@@ -39,31 +39,7 @@ struct ContentView: View {
     @ToolbarContentBuilder
     private var toolbar: some ToolbarContent {
         ToolbarItem(placement: .navigation) {
-            Menu {
-                Section("Presets") {
-                    ForEach(BuiltInPreset.allCases) { preset in
-                        Button {
-                            model.apply(preset: preset)
-                        } label: {
-                            Text(preset.title)
-                            Text(preset.subtitle)
-                        }
-                    }
-                }
-                Section {
-                    Button("Select What's Active on This Mac") { model.selectCurrentlyActive() }
-                }
-                if !model.profiles.isEmpty {
-                    Section("Profiles") {
-                        ForEach(model.profiles) { p in
-                            Button(p.name) { model.load(p) }
-                        }
-                    }
-                }
-            } label: {
-                Label("Presets", systemImage: "slider.horizontal.3")
-            }
-            .help("Load a preset or saved profile")
+            ProfileSwitcher(showSaveProfile: $showSaveProfile)
         }
         ToolbarItem {
             Button {
@@ -110,5 +86,64 @@ struct ContentView: View {
             .disabled(model.selection.isEmpty)
             .help("Apply the selected settings (asks for your password once)")
         }
+    }
+}
+
+/// Toolbar menu for switching between built-in profiles, the user's profiles and quick presets.
+struct ProfileSwitcher: View {
+    @Environment(AppModel.self) private var model
+    @Binding var showSaveProfile: Bool
+
+    var body: some View {
+        Menu {
+            Section("Built-in Profiles") {
+                ForEach(model.builtInProfiles) { b in
+                    Toggle(isOn: Binding(get: { model.activeBuiltInID == b.id }, set: { _ in model.load(b) })) {
+                        Label(b.name, systemImage: b.icon)
+                    }
+                }
+            }
+            Section("My Profiles") {
+                if model.profiles.isEmpty {
+                    Text("No saved profiles yet")
+                }
+                ForEach(model.profiles) { p in
+                    Toggle(p.name, isOn: Binding(get: { model.activeProfileID == p.id }, set: { _ in model.load(p) }))
+                }
+            }
+            Section("Quick Presets") {
+                ForEach(BuiltInPreset.allCases) { preset in
+                    Button {
+                        model.apply(preset: preset)
+                    } label: {
+                        Text(preset.title)
+                        Text(preset.subtitle)
+                    }
+                }
+                Button("What's Active on This Mac") { model.selectCurrentlyActive() }
+            }
+            Divider()
+            if let p = model.activeProfile, model.activeProfileIsDirty {
+                Button("Update “\(p.name)” with Changes") { model.updateProfile(p) }
+            }
+            if let b = model.activeBuiltIn {
+                Button("Duplicate “\(b.name)” to Edit") { model.duplicate(b) }
+            }
+            Button("Save Selection as Profile…") { showSaveProfile = true }
+            Button("Import Profile…") { model.importProfile() }
+        } label: {
+            HStack(spacing: 5) {
+                Image(systemName: model.activeBuiltIn?.icon ?? (model.activeProfile != nil ? "person.crop.square" : "slider.horizontal.3"))
+                Text(label).lineLimit(1)
+            }
+        }
+        .menuIndicator(.visible)
+        .fixedSize()
+        .help("Switch profile")
+    }
+
+    private var label: String {
+        guard let name = model.activeProfileName else { return "Custom" }
+        return model.activeProfileIsDirty ? "\(name) (edited)" : name
     }
 }

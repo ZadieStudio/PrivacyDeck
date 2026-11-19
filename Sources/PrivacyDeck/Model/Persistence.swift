@@ -10,6 +10,23 @@ struct Profile: Codable, Identifiable, Hashable {
     var updatedAt: Date = Date()
 }
 
+/// A curated profile that ships with the app (read-only; duplicate to edit).
+struct BuiltInProfile: Codable, Identifiable, Hashable {
+    let id: String
+    let name: String
+    let icon: String
+    let summary: String
+    let tweakIDs: [String]
+
+    static func loadBundled() -> [BuiltInProfile] {
+        struct File: Codable { let profiles: [BuiltInProfile] }
+        guard let url = Bundle.module.url(forResource: "builtin-profiles", withExtension: "json"),
+              let data = try? Data(contentsOf: url),
+              let file = try? JSONDecoder().decode(File.self, from: data) else { return [] }
+        return file.profiles
+    }
+}
+
 /// File format for exporting/importing a profile (shareable between Macs).
 struct ProfileFile: Codable {
     var format = "privacydeck-profile"

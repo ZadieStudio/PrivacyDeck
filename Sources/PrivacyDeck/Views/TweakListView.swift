@@ -15,6 +15,20 @@ struct TweakListView: View {
                 )
             } else {
                 List(selection: $model.inspectedID) {
+                    if let b = model.activeBuiltIn {
+                        Label {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(b.name).font(.callout.weight(.semibold))
+                                Text(b.summary).font(.callout).foregroundStyle(.secondary)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                        } icon: {
+                            Image(systemName: b.icon).foregroundStyle(Color.accentColor)
+                        }
+                        .padding(10)
+                        .background(Color.accentColor.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
+                        .listRowSeparator(.hidden)
+                    }
                     if case .category(let id) = model.sidebar,
                        model.index.catalog.categories.first(where: { $0.id == id })?.name == "Privacy over security" {
                         WarningBanner()
@@ -45,8 +59,8 @@ struct TweakListView: View {
     }
 
     private var subtitle: String {
-        if let p = model.activeProfile {
-            return "Profile: \(p.name)\(model.activeProfileIsDirty ? " (edited)" : "")"
+        if let name = model.activeProfileName {
+            return "Profile: \(name)\(model.activeProfileIsDirty ? " (edited)" : "")"
         }
         return "\(model.selection.count) selected"
     }

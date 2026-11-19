@@ -10,6 +10,12 @@ in the spirit of O&O ShutUp10: every setting categorised, one toggle each, prese
 - **Live state dots**: green = already active on this Mac, orange = not active. These are read without admin
   rights for `defaults`-based settings, the Application Firewall and Gatekeeper. One-shot cleanups have no state.
 - **Presets**: Recommended / Strict / Everything / None, plus "Select what's active on this Mac".
+- **Built-in profiles**: Everyday Privacy, Hardened Mac, Spring Clean, Developer, Travel / Public Wi-Fi.
+  Read-only; "Duplicate to Edit" copies one into your profiles. Defined in
+  `Sources/PrivacyDeck/Resources/builtin-profiles.json`; `scripts/check-profiles.py` (run by the build)
+  fails if an id is missing from the catalog or comes from "Privacy over security".
+- **Profile switcher** in the toolbar: built-in profiles, your profiles and quick presets in one menu,
+  showing which is loaded and whether you've edited it.
 - **Profiles**: save, update, rename, delete, export to JSON and import on another Mac.
 - **In-app apply/revert**: one admin password prompt, per-item progress and output, plus a run history.
   "Open in Terminal" and "Export script" are there if you'd rather run it yourself.

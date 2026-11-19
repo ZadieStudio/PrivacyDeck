@@ -14,3 +14,4 @@ cp "$here/export.spec.ts" "$tmpdir/"
 trap 'rm -rf "$tmpdir"' EXIT
 (cd "$ps" && PRIVACYDECK_OUT="$out" npx vitest run --dir tests/privacydeck-export --reporter=dot)
 echo "Wrote $out"
+python3 -I "$root/scripts/check-profiles.py"

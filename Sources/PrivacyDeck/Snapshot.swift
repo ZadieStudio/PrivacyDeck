@@ -20,7 +20,8 @@ enum Snapshot {
         if args.count > i + 2, let cat = Int(args[i + 2]), model.index.catalog.categories.indices.contains(cat) {
             model.sidebar = .category(model.index.catalog.categories[cat].id)
         }
-        model.apply(preset: .standard)
+        if let b = model.builtInProfiles.first(where: { $0.id == "builtin.hardened" }) { model.load(b) }
+        model.setSelected([model.index.byID["Disable remote Apple events"]!], false)
         if args.count > i + 3, let t = Int(args[i + 3]) { model.inspectedID = model.visibleGroups.flatMap(\.tweaks)[t].id }
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1400, height: 860),
                               styleMask: [.titled, .closable, .resizable, .fullSizeContentView], backing: .buffered, defer: false)

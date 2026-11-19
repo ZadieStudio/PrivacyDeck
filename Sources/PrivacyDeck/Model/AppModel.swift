@@ -23,7 +23,9 @@ final class AppModel {
     var inspectedID: String?
     var liveStates: [String: LiveState] = [:]
     var isProbing = false
-    var activeProfileID: UUID?
+    var activeProfileID: UUID? { didSet { if activeProfileID != nil { activeBuiltInID = nil } } }
+    var activeBuiltInID: String? { didSet { if activeBuiltInID != nil { activeProfileID = nil } } }
+    let builtInProfiles: [BuiltInProfile]
 
     var session: RunSession?
     var pendingConfirmation: (mode: RunMode, operations: [Operation])?
@@ -34,6 +36,7 @@ final class AppModel {
         do { index = try CatalogIndex.loadBundled() } catch { fatalError("Missing catalog.json: \(error)") }
         self.index = index
         self.probe = StateProbe(tweaks: index.tweaks)
+        self.builtInProfiles = BuiltInProfile.loadBundled()
         let state = Storage.load()
         self.selection = Set(state.selection).intersection(index.byID.keys)
         self.profiles = state.profiles
@@ -81,7 +84,6 @@ final class AppModel {
 
     func setSelected(_ t: Tweak, _ on: Bool) {
         if on { selection.insert(t.id) } else { selection.remove(t.id) }
-        activeProfileID = nil
     }
 
     enum GroupState { case none, some, all }
@@ -94,18 +96,17 @@ final class AppModel {
     func setSelected(_ tweaks: [Tweak], _ on: Bool) {
         let ids = Set(tweaks.map(\.id))
         if on { selection.formUnion(ids) } else { selection.subtract(ids) }
-        activeProfileID = nil
     }
 
     func apply(preset: BuiltInPreset) {
         selection = index.ids(for: preset)
-        activeProfileID = nil
+        clearActiveProfile()
     }
 
     /// Select only what's currently live on this Mac (useful as a starting point for a profile).
     func selectCurrentlyActive() {
         selection = Set(liveStates.filter { $0.value == .active }.keys)
-        activeProfileID = nil
+        clearActiveProfile()
     }
 
     // MARK: - Profiles
@@ -176,11 +177,42 @@ final class AppModel {
     }
 
     var activeProfile: Profile? { profiles.first { $0.id == activeProfileID } }
+    var activeBuiltIn: BuiltInProfile? { builtInProfiles.first { $0.id == activeBuiltInID } }
+
+    /// Name of whichever profile (user or built-in) is loaded.
+    var activeProfileName: String? { activeProfile?.name ?? activeBuiltIn?.name }
+
+    private var activeProfileIDs: Set<String>? {
+        if let p = activeProfile { return Set(p.tweakIDs) }
+        if let b = activeBuiltIn { return Set(b.tweakIDs).intersection(index.byID.keys) }
+        return nil
+    }
 
     /// True when the selection no longer matches the loaded profile.
     var activeProfileIsDirty: Bool {
-        guard let p = activeProfile else { return false }
-        return Set(p.tweakIDs) != selection
+        guard let ids = activeProfileIDs else { return false }
+        return ids != selection
+    }
+
+    func clearActiveProfile() {
+        activeProfileID = nil
+        activeBuiltInID = nil
+    }
+
+    func load(_ b: BuiltInProfile) {
+        selection = Set(b.tweakIDs).intersection(index.byID.keys)
+        activeBuiltInID = b.id
+    }
+
+    /// Copies a built-in profile into the user's editable profiles.
+    func duplicate(_ b: BuiltInProfile) {
+        var name = b.name + " copy"
+        var n = 2
+        while profiles.contains(where: { $0.name == name }) { name = "\(b.name) copy \(n)"; n += 1 }
+        let p = Profile(name: name, notes: b.summary, tweakIDs: Set(b.tweakIDs).intersection(index.byID.keys).sorted())
+        profiles.append(p)
+        selection = Set(p.tweakIDs)
+        activeProfileID = p.id
     }
 
     // MARK: - Running

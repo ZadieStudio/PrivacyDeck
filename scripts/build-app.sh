@@ -2,6 +2,7 @@
 # Builds build/PrivacyDeck.app (release, ad-hoc signed).
 set -euo pipefail
 cd "$(dirname "$0")/.."
+python3 -I scripts/check-profiles.py
 swift build -c release
 bin="$(swift build -c release --show-bin-path)"
 app="build/PrivacyDeck.app"
