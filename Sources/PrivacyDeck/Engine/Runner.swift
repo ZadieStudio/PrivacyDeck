@@ -11,7 +11,10 @@ enum ItemStatus: Equatable {
 @MainActor
 final class RunSession: Identifiable {
     let id = UUID()
-    let mode: RunMode
+    /// Shown in the run sheet and used as the history entry's title, e.g. "Applied “Everyday Privacy”".
+    let title: String
+    /// Each setting's state just before the run, for the restore point.
+    var before: [String: (applied: Bool, known: Bool)] = [:]
     let operations: [Operation]
     var statuses: [ItemStatus]
     var output: [String]
@@ -30,8 +33,8 @@ final class RunSession: Identifiable {
 
     var onFinish: ((RunSession) -> Void)?
 
-    init(mode: RunMode, operations: [Operation], catalogVersion: String) {
-        self.mode = mode
+    init(title: String, operations: [Operation], catalogVersion: String) {
+        self.title = title
         self.operations = operations
         self.statuses = Array(repeating: .pending, count: operations.count)
         self.output = Array(repeating: "", count: operations.count)
@@ -50,7 +53,7 @@ final class RunSession: Identifiable {
         FileManager.default.createFile(atPath: logURL.path, contents: nil)
         let user = NSUserName()
         let command = "PD_USER=\(shellQuote(user)) /bin/bash \(shellQuote(scriptURL.path)) > \(shellQuote(logURL.path)) 2>&1"
-        let prompt = "PrivacyDeck wants to \(mode == .apply ? "apply" : "revert") \(operations.count) privacy setting\(operations.count == 1 ? "" : "s")."
+        let prompt = "PrivacyDeck wants to change \(operations.count) privacy setting\(operations.count == 1 ? "" : "s")."
         let appleScript = "do shell script \"\(appleEscape(command))\" with prompt \"\(appleEscape(prompt))\" with administrator privileges"
 
         let p = Process()

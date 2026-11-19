@@ -18,6 +18,11 @@ in the spirit of O&O ShutUp10: every setting categorised, one toggle each, prese
   rights for `defaults`-based settings, the Application Firewall and Gatekeeper. One-shot cleanups have no state.
 - **Filters**: chips above the list for Recommended / Strict / Not recommended (multi-select, with counts),
   plus a status filter: active on this Mac, not active, revertible, one-way.
+- **History and restore points** (toolbar's History button, ⌘Y): every run records each setting's state just
+  before it ran. "Go Back to Before This" restores any earlier point, leaving alone anything that was already
+  on. "Undo everything PrivacyDeck changed" goes back to before the first run. "Reset to Apple's defaults"
+  turns off every setting that's on, with a warning. Cleanups can't be restored, and every restore lists them.
+  Test the logic with `.build/debug/PrivacyDeck --test-restore`.
 - **Presets**: Recommended / Strict / Everything / None, plus "Select what's active on this Mac".
 - **Built-in profiles**: Everyday Privacy, Hardened Mac, Spring Clean, Developer, Travel / Public Wi-Fi.
   Read-only; "Duplicate to Edit" copies one into your profiles. Defined in

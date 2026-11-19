@@ -1,6 +1,6 @@
 import Foundation
 
-enum RunMode: String {
+enum RunMode: String, Codable {
     case apply, revert
 
     var verb: String { self == .apply ? "Apply" : "Revert" }

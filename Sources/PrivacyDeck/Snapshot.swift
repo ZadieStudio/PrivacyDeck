@@ -17,6 +17,7 @@ enum Snapshot {
         }
         guard let i = args.firstIndex(of: "--snapshot"), args.count > i + 1 else { return }
         let out = URL(fileURLWithPath: args[i + 1])
+        AppModel.readOnly = true
         let model = AppModel()
         if args.count > i + 2, let cat = Int(args[i + 2]), model.index.catalog.categories.indices.contains(cat) {
             model.sidebar = .category(model.index.catalog.categories[cat].id)
@@ -27,6 +28,24 @@ enum Snapshot {
         if args.count > i + 3, let t = Int(args[i + 3]) { model.inspectedID = model.visibleGroups.flatMap(\.tweaks)[t].id }
         var root: AnyView = AnyView(ContentView().environment(model))
         var size = NSSize(width: 1400, height: 860)
+        if args.contains("--history") {
+            let t = Date().addingTimeInterval(-86_400 * 3)
+            func item(_ id: String, _ m: RunMode, _ was: Bool, _ ok: Bool = true) -> RunItem {
+                RunItem(tweakID: id, mode: m, wasApplied: was, stateKnown: true, succeeded: ok)
+            }
+            model.runLog = [
+                RunRecord(date: t, title: "Applied “My Privacy Setup”", items: [
+                    item("Enable application firewall", .apply, true), item("Enable stealth mode", .apply, false),
+                    item("Disable personalized advertisements and identifier tracking", .apply, false),
+                    item("Clear DNS cache", .apply, false)]),
+                RunRecord(date: t.addingTimeInterval(7200), title: "Applied “Disable AirDrop file sharing”", items: [
+                    item("Disable AirDrop file sharing", .apply, false)]),
+                RunRecord(date: t.addingTimeInterval(86_400), title: "Reverted “Disable AirDrop file sharing”", items: [
+                    item("Disable AirDrop file sharing", .revert, true), item("Enable firewall logging", .apply, false, false)]),
+            ]
+            root = AnyView(HistoryView().environment(model))
+            size = NSSize(width: 680, height: 600)
+        }
         if let w = args.firstIndex(of: "--wizard"), args.count > w + 1, let pageIndex = Int(args[w + 1]) {
             model.openWizard(firstRun: true)
             let s = model.wizard!

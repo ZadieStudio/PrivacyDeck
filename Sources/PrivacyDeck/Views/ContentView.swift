@@ -26,6 +26,7 @@ struct ContentView: View {
             set: { if !$0 { model.pendingConfirmation = nil } }
         )) { ConfirmRunSheet() }
         .sheet(item: $model.session) { session in RunSheet(session: session) }
+        .sheet(isPresented: $model.showHistory) { HistoryView() }
         .sheet(item: $model.wizard) { wizard in
             WizardView(session: wizard).interactiveDismissDisabled()
         }
@@ -74,6 +75,14 @@ struct ContentView: View {
             } label: {
                 Label("More", systemImage: "ellipsis.circle")
             }
+        }
+        ToolbarItem {
+            Button {
+                model.showHistory = true
+            } label: {
+                Label("History", systemImage: "clock.arrow.circlepath")
+            }
+            .help("See past changes and go back to an earlier state")
         }
         ToolbarItem {
             Button {

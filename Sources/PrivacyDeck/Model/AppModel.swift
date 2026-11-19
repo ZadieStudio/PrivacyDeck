@@ -36,6 +36,19 @@ enum StatusFilter: String, CaseIterable, Identifiable {
     }
 }
 
+/// A run waiting for the person to confirm it.
+struct PendingRun {
+    var title: String
+    var verb: String
+    var icon: String
+    var operations: [Operation]
+    /// Title for the history entry.
+    var recordTitle: String
+    var note: String? = nil
+    var cannotRestore: [Tweak] = []
+    var danger = false
+}
+
 enum SidebarItem: Hashable {
     case all
     case selected
@@ -106,7 +119,9 @@ final class AppModel {
     let builtInProfiles: [BuiltInProfile]
 
     var session: RunSession?
-    var pendingConfirmation: (mode: RunMode, operations: [Operation])?
+    var pendingConfirmation: PendingRun?
+    var runLog: [RunRecord] { didSet { persist() } }
+    var showHistory = false
     var alertMessage: String?
 
     init() {
@@ -119,6 +134,7 @@ final class AppModel {
         self.selection = Set(state.selection).intersection(index.byID.keys)
         self.profiles = state.profiles
         self.syncedIDs = Set(state.syncedProfileIDs ?? [])
+        self.runLog = state.runLog ?? []
         self.onboardingDone = state.onboardingDone ?? !state.profiles.isEmpty
         self.history = state.history
         Task { await refreshLiveStates() }
@@ -127,10 +143,14 @@ final class AppModel {
         if !onboardingDone { openWizard(firstRun: true) }
     }
 
+    /// Debug snapshot mode sets this so demo state never touches the real state file.
+    static var readOnly = false
+
     private func persist() {
+        guard !Self.readOnly else { return }
         Storage.save(PersistedState(selection: selection.sorted(), profiles: profiles, history: history,
                                     syncedProfileIDs: syncedIDs.sorted { $0.uuidString < $1.uuidString },
-                                    onboardingDone: onboardingDone))
+                                    onboardingDone: onboardingDone, runLog: runLog))
     }
 
     // MARK: - Privacy Checkup
@@ -380,13 +400,85 @@ final class AppModel {
             alertMessage = mode == .apply ? "Nothing selected." : "None of the selected items can be reverted."
             return
         }
-        pendingConfirmation = (mode, list.map { Operation(tweak: $0, mode: mode) })
+        let noun = list.count == 1 ? "“\(list[0].displayName)”" : "\(list.count) settings"
+        let record: String
+        if tweaks == nil, let name = activeProfileName, !activeProfileIsDirty {
+            record = "\(mode == .apply ? "Applied" : "Reverted") “\(name)”"
+        } else {
+            record = "\(mode == .apply ? "Applied" : "Reverted") \(noun)"
+        }
+        pendingConfirmation = PendingRun(
+            title: "\(mode.verb) \(noun)?",
+            verb: mode.verb,
+            icon: mode == .apply ? "checkmark.shield" : "arrow.uturn.backward",
+            operations: list.map { Operation(tweak: $0, mode: mode) },
+            recordTitle: record
+        )
+    }
+
+    // MARK: - State & restore points
+
+    /// Whether a setting is in effect now: read from the Mac when possible, else PrivacyDeck's own history.
+    func currentlyApplied(_ t: Tweak) -> (applied: Bool, known: Bool) {
+        switch liveStates[t.id] {
+        case .active: return (true, true)
+        case .inactive: return (false, true)
+        default:
+            guard let h = history[t.id], h.succeeded else { return (false, false) }
+            return (h.action == .applied, false)
+        }
+    }
+
+    private func dateText(_ d: Date) -> String { d.formatted(date: .abbreviated, time: .shortened) }
+
+    /// Go back to the state just before `record` ran (undoing it and every later run).
+    func requestRestore(before record: RunRecord) {
+        guard let i = runLog.firstIndex(where: { $0.id == record.id }) else { return }
+        let plan = Restore.plan(target: Restore.target(since: i, log: runLog), index: index) { currentlyApplied($0).applied }
+        present(plan, title: "Go back to before “\(record.title)”?", verb: "Restore", icon: "clock.arrow.circlepath",
+                record: "Went back to \(dateText(record.date))",
+                note: "Settings return to how they were on \(dateText(record.date)), just before “\(record.title)”.")
+    }
+
+    func requestUndoEverything() {
+        let target = Restore.undoEverythingTarget(log: runLog, history: history)
+        let plan = Restore.plan(target: target, index: index) { currentlyApplied($0).applied }
+        present(plan, title: "Undo everything PrivacyDeck changed?", verb: "Undo All", icon: "arrow.uturn.backward.circle",
+                record: "Undid everything PrivacyDeck changed",
+                note: "Settings PrivacyDeck changed go back to how they were before. Anything that was already on before stays on.")
+    }
+
+    func requestAppleDefaults() {
+        let plan = Restore.appleDefaultsPlan(index: index, current: { currentlyApplied($0).applied },
+                                             isKnown: { currentlyApplied($0).known })
+        var note = "Every setting PrivacyDeck can check goes back to Apple's default, including protections you may have turned on yourself, like the firewall."
+        if plan.leftAlone > 0 {
+            note += " \(plan.leftAlone) settings PrivacyDeck can't check and never changed are left as they are."
+        }
+        present(plan, title: "Reset to Apple's defaults?", verb: "Reset", icon: "apple.logo",
+                record: "Reset to Apple's defaults", note: note, danger: true)
+    }
+
+    private func present(_ plan: Restore.Plan, title: String, verb: String, icon: String,
+                         record: String, note: String, danger: Bool = false) {
+        guard !plan.isEmpty else {
+            alertMessage = plan.cannotRestore.isEmpty
+                ? "Nothing to change. Your settings already match."
+                : "Nothing can be changed. The only differences are cleanups, which can't be undone."
+            return
+        }
+        showHistory = false
+        let pending = PendingRun(title: title, verb: verb, icon: icon, operations: plan.operations,
+                                 recordTitle: record, note: note, cannotRestore: plan.cannotRestore, danger: danger)
+        // Let the History sheet close before the confirmation sheet opens.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { [weak self] in self?.pendingConfirmation = pending }
     }
 
     func confirmRun() {
         guard let pending = pendingConfirmation else { return }
         pendingConfirmation = nil
-        let s = RunSession(mode: pending.mode, operations: pending.operations, catalogVersion: index.catalog.version)
+        let s = RunSession(title: pending.recordTitle, operations: pending.operations, catalogVersion: index.catalog.version)
+        for op in pending.operations { s.before[op.tweak.id] = currentlyApplied(op.tweak) }
         s.onFinish = { [weak self] session in self?.record(session) }
         session = s
         s.start()
@@ -414,6 +506,16 @@ final class AppModel {
 
     private func record(_ session: RunSession) {
         guard !session.cancelled else { return }
+        let items = zip(session.operations, session.statuses).compactMap { op, status -> RunItem? in
+            guard status != .pending else { return nil }
+            let before = session.before[op.tweak.id] ?? (false, false)
+            return RunItem(tweakID: op.tweak.id, mode: op.mode, wasApplied: before.applied,
+                           stateKnown: before.known, succeeded: status == .succeeded)
+        }
+        if !items.isEmpty {
+            runLog.append(RunRecord(date: .stamp, title: session.title, items: items))
+            if runLog.count > 200 { runLog.removeFirst(runLog.count - 200) }
+        }
         for (op, status) in zip(session.operations, session.statuses) where status != .pending {
             history[op.tweak.id] = HistoryEntry(
                 action: op.mode == .apply ? .applied : .reverted,

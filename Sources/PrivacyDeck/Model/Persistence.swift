@@ -62,6 +62,8 @@ struct PersistedState: Codable {
     var syncedProfileIDs: [UUID]?
     /// Whether the first-launch Privacy Checkup has been finished or skipped.
     var onboardingDone: Bool?
+    /// Finished runs, oldest first. Each is a restore point.
+    var runLog: [RunRecord]?
 }
 
 enum Storage {

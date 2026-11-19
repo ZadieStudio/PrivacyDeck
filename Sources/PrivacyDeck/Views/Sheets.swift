@@ -49,19 +49,27 @@ struct ConfirmRunSheet: View {
     var body: some View {
         if let pending = model.pendingConfirmation {
             let ops = pending.operations
-            let oneWay = ops.filter { !$0.tweak.isRevertible && pending.mode == .apply }
-            let risky = ops.filter { model.index.topLevel[$0.tweak.id].flatMap { id in
-                model.index.catalog.categories.first { $0.id == id }?.name } == "Privacy over security" && pending.mode == .apply }
-            let unrecommended = ops.filter { $0.tweak.level == nil && pending.mode == .apply }
+            let applying = ops.filter { $0.mode == .apply }
+            let reverting = ops.count - applying.count
+            let oneWay = applying.filter { !$0.tweak.isRevertible }
+            let risky = applying.filter { model.index.topLevel[$0.tweak.id].flatMap { id in
+                model.index.catalog.categories.first { $0.id == id }?.name } == "Privacy over security" }
+            let unrecommended = applying.filter { $0.tweak.level == nil }
 
             VStack(alignment: .leading, spacing: 14) {
-                Label("\(pending.mode.verb) \(ops.count) setting\(ops.count == 1 ? "" : "s")?",
-                      systemImage: pending.mode == .apply ? "checkmark.shield" : "arrow.uturn.backward")
+                Label(pending.title, systemImage: pending.icon)
                     .font(.title3.weight(.semibold))
+                if let note = pending.note {
+                    Text(note)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 Text("macOS will ask for your administrator password once. Some changes need a restart or log-out to take effect.")
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
 
+                if pending.danger {
+                    warning("This turns off protections too, not just PrivacyDeck's changes.", color: .red)
+                }
                 if !risky.isEmpty {
                     warning("\(risky.count) item(s) weaken macOS security (Gatekeeper, quarantine, updates).", color: .red)
                 }
@@ -71,9 +79,27 @@ struct ConfirmRunSheet: View {
                 if !oneWay.isEmpty {
                     warning("\(oneWay.count) item(s) delete data or can't be reverted.", color: .orange)
                 }
+                if !pending.cannotRestore.isEmpty {
+                    DisclosureGroup {
+                        VStack(alignment: .leading, spacing: 2) {
+                            ForEach(pending.cannotRestore) { t in
+                                Text("• \(t.displayName)").font(.caption).foregroundStyle(.secondary)
+                            }
+                        }
+                    } label: {
+                        warning("\(pending.cannotRestore.count) cleanup(s) since then deleted data that can't be brought back.", color: .orange)
+                    }
+                }
 
+                if applying.count > 0 && reverting > 0 {
+                    Text("\(reverting) to turn off · \(applying.count) to turn back on")
+                        .font(.callout).foregroundStyle(.secondary)
+                }
                 List(ops) { op in
                     HStack {
+                        Image(systemName: op.mode == .apply ? "checkmark.circle" : "arrow.uturn.backward.circle")
+                            .foregroundStyle(op.mode == .apply ? .green : .blue)
+                            .help(op.mode == .apply ? "Turn on" : "Turn off (revert)")
                         Text(op.tweak.displayName).lineLimit(1)
                         Spacer()
                         LevelBadge(level: op.tweak.level)
@@ -88,14 +114,14 @@ struct ConfirmRunSheet: View {
                     Spacer()
                     Button("Cancel", role: .cancel) { model.pendingConfirmation = nil }
                         .keyboardShortcut(.cancelAction)
-                    Button(pending.mode.verb) { model.confirmRun() }
+                    Button(pending.verb) { model.confirmRun() }
                         .keyboardShortcut(.defaultAction)
                         .buttonStyle(.borderedProminent)
-                        .tint(risky.isEmpty ? .accentColor : .red)
+                        .tint(risky.isEmpty && !pending.danger ? .accentColor : .red)
                 }
             }
             .padding(20)
-            .frame(width: 520)
+            .frame(width: 540)
         }
     }
 
@@ -161,7 +187,7 @@ struct RunSheet: View {
                 .font(.title3.weight(.semibold))
                 .foregroundStyle(session.failedCount > 0 ? .orange : .green)
         } else {
-            Label("\(session.mode == .apply ? "Applying" : "Reverting") \(session.operations.count) settings…", systemImage: "gearshape.2")
+            Label("\(session.title): working on \(session.operations.count) setting\(session.operations.count == 1 ? "" : "s")…", systemImage: "gearshape.2")
                 .font(.title3.weight(.semibold))
         }
     }

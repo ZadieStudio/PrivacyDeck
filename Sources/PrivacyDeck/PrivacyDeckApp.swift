@@ -35,6 +35,11 @@ struct PrivacyDeckApp: App {
                 Button("Export Apply Script…") { model.exportScript(.apply) }
                 Button("Export Revert Script…") { model.exportScript(.revert) }
                 Divider()
+                Button("History & Restore Points…") { model.showHistory = true }
+                    .keyboardShortcut("y", modifiers: .command)
+                Button("Undo Everything PrivacyDeck Changed…") { model.requestUndoEverything() }
+                Button("Reset to Apple's Defaults…") { model.requestAppleDefaults() }
+                Divider()
                 Button("Refresh Current State") { Task { await model.refreshLiveStates() } }
                     .keyboardShortcut("r", modifiers: .command)
             }
@@ -57,6 +62,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.activate(ignoringOtherApps: true)
         #if DEBUG
         SyncSelfTest.runIfRequested()
+        RestoreSelfTest.runIfRequested()
         Snapshot.runIfRequested()
         #endif
     }
