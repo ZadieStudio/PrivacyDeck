@@ -15,6 +15,10 @@ struct PrivacyDeckApp: App {
         .windowToolbarStyle(.unified)
         .commands {
             CommandGroup(replacing: .newItem) {}
+            CommandGroup(after: .newItem) {
+                Button("Run Privacy Checkup…") { model.openWizard() }
+                    .keyboardShortcut("k", modifiers: [.command, .shift])
+            }
             CommandMenu("Selection") {
                 ForEach(BuiltInPreset.allCases) { preset in
                     Button("Select \(preset.title)") { model.apply(preset: preset) }

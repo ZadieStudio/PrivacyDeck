@@ -56,6 +56,9 @@ final class AppModel {
         }
     }
     let sync = ProfileSync()
+    let wizardContent = WizardContent.loadBundled()
+    var wizard: WizardSession?
+    private var onboardingDone: Bool
     private var syncedIDs: Set<UUID> = []
     private var applyingSync = false
     var history: [String: HistoryEntry] { didSet { persist() } }
@@ -116,15 +119,64 @@ final class AppModel {
         self.selection = Set(state.selection).intersection(index.byID.keys)
         self.profiles = state.profiles
         self.syncedIDs = Set(state.syncedProfileIDs ?? [])
+        self.onboardingDone = state.onboardingDone ?? !state.profiles.isEmpty
         self.history = state.history
         Task { await refreshLiveStates() }
         sync.onRemoteChange = { [weak self] in self?.syncProfiles() }
         syncProfiles()
+        if !onboardingDone { openWizard(firstRun: true) }
     }
 
     private func persist() {
         Storage.save(PersistedState(selection: selection.sorted(), profiles: profiles, history: history,
-                                    syncedProfileIDs: syncedIDs.sorted { $0.uuidString < $1.uuidString }))
+                                    syncedProfileIDs: syncedIDs.sorted { $0.uuidString < $1.uuidString },
+                                    onboardingDone: onboardingDone))
+    }
+
+    // MARK: - Privacy Checkup
+
+    /// Opens the wizard. Re-running from a profile the wizard made pre-fills its answers.
+    func openWizard(firstRun: Bool = false) {
+        guard let content = wizardContent else { return }
+        let editing = activeProfile?.wizardAnswers != nil ? activeProfile : nil
+        wizard = WizardSession(content: content, index: index, liveState: { [weak self] in self?.liveStates[$0] },
+                               isFirstRun: firstRun, editing: editing)
+    }
+
+    func skipWizard() {
+        wizard = nil
+        onboardingDone = true
+        persist()
+    }
+
+    enum WizardFinish { case save, apply, browse }
+
+    func finishWizard(_ session: WizardSession, _ how: WizardFinish) {
+        let ids = session.selectedTweaks.map(\.id).sorted()
+        let name = session.profileName.trimmingCharacters(in: .whitespaces).isEmpty ? "My Privacy Setup" : session.profileName
+        if let editing = session.editingProfile, let i = profiles.firstIndex(where: { $0.id == editing.id }) {
+            profiles[i].name = name
+            profiles[i].tweakIDs = ids
+            profiles[i].wizardAnswers = session.answers
+            profiles[i].updatedAt = .stamp
+            load(profiles[i])
+        } else {
+            var p = Profile(name: name, tweakIDs: ids)
+            p.wizardAnswers = session.answers
+            profiles.append(p)
+            load(p)
+        }
+        onboardingDone = true
+        persist()
+        wizard = nil
+        switch how {
+        case .save: sidebar = .all
+        case .browse: sidebar = .selected
+        case .apply:
+            sidebar = .selected
+            // Let the wizard sheet finish dismissing before presenting the confirmation sheet.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { [weak self] in self?.requestRun(.apply) }
+        }
     }
 
     // MARK: - iCloud sync

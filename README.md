@@ -5,6 +5,13 @@ in the spirit of O&O ShutUp10: every setting categorised, one toggle each, prese
 
 ## What it adds over the privacy.sexy GUI
 
+- **Privacy Checkup** (first launch, the toolbar's Checkup button, or ⇧⌘K): a short wizard in plain language.
+  It asks how you use your Mac, then walks through Tracking and ads, Siri, Lock it down and Clean up.
+  Every card says what it does, what you might notice, and whether it can be undone. Cards for apps you
+  don't have are hidden, and settings already active show "Already on". The result is a normal profile;
+  running the checkup again from that profile pre-fills your answers. "Skip to advanced mode" goes straight
+  to the full list. The questions, wording and settings live in `Sources/PrivacyDeck/Resources/wizard.json`
+  and are checked at build time. The wizard never includes anything from "Privacy over security".
 - **Native SwiftUI app**: sidebar of categories with per-category counts, a toggle per setting, a tri-state
   toggle per group, search across names, categories and docs.
 - **Live state dots**: green = already active on this Mac, orange = not active. These are read without admin

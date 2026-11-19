@@ -8,7 +8,7 @@ let package = Package(
         .executableTarget(
             name: "PrivacyDeck",
             path: "Sources/PrivacyDeck",
-            resources: [.copy("Resources/catalog.json"), .copy("Resources/builtin-profiles.json")]
+            resources: [.copy("Resources/catalog.json"), .copy("Resources/builtin-profiles.json"), .copy("Resources/wizard.json")]
         ),
     ]
 )

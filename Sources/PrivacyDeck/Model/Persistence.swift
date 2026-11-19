@@ -8,6 +8,8 @@ struct Profile: Codable, Identifiable, Hashable {
     var tweakIDs: [String]
     var createdAt: Date = .stamp
     var updatedAt: Date = .stamp
+    /// Set when the profile came from the Privacy Checkup, so it can be re-run pre-filled.
+    var wizardAnswers: WizardAnswers? = nil
 }
 
 extension Date {
@@ -58,6 +60,8 @@ struct PersistedState: Codable {
     var history: [String: HistoryEntry] = [:]
     /// Profile ids present in the iCloud folder at the last sync (optional so older state files still load).
     var syncedProfileIDs: [UUID]?
+    /// Whether the first-launch Privacy Checkup has been finished or skipped.
+    var onboardingDone: Bool?
 }
 
 enum Storage {

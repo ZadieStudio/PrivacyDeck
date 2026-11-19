@@ -1,0 +1,467 @@
+{
+ "formatVersion": 1,
+ "appDetection": {
+  "Disable Firefox telemetry": [
+   "/Applications/Firefox.app"
+  ],
+  "Clear Firefox cache": [
+   "/Applications/Firefox.app"
+  ],
+  "Clear Firefox form history": [
+   "/Applications/Firefox.app"
+  ],
+  "Clear Firefox cookies": [
+   "/Applications/Firefox.app"
+  ],
+  "Clear Firefox session restore data (loads after the browser closes or crashes)": [
+   "/Applications/Firefox.app"
+  ],
+  "Clear Chrome cache": [
+   "/Applications/Google Chrome.app"
+  ],
+  "Clear Chrome browsing history": [
+   "/Applications/Google Chrome.app"
+  ],
+  "Disable Microsoft Office telemetry": [
+   "/Applications/Microsoft Word.app",
+   "/Applications/Microsoft Excel.app",
+   "/Applications/Microsoft PowerPoint.app",
+   "/Applications/Microsoft Outlook.app"
+  ],
+  "Disable Homebrew user behavior analytics": [
+   "/opt/homebrew/bin/brew",
+   "/usr/local/bin/brew"
+  ],
+  "Clear Homebrew cache": [
+   "/opt/homebrew/bin/brew",
+   "/usr/local/bin/brew"
+  ],
+  "Disable NET Core CLI telemetry": [
+   "/usr/local/share/dotnet",
+   "/opt/homebrew/bin/dotnet",
+   "~/.dotnet"
+  ],
+  "Disable PowerShell Core telemetry": [
+   "/usr/local/bin/pwsh",
+   "/opt/homebrew/bin/pwsh"
+  ],
+  "Clear Xcode's derived data and archives": [
+   "~/Library/Developer/Xcode"
+  ],
+  "Clear NPM cache": [
+   "~/.npm"
+  ],
+  "Clear Yarn cache": [
+   "~/Library/Caches/Yarn",
+   "~/.yarn"
+  ],
+  "Clear Gradle cache": [
+   "~/.gradle"
+  ],
+  "Clear Composer cache": [
+   "~/.composer",
+   "~/Library/Caches/composer"
+  ],
+  "Clear Pyenv-Virtualenv cache": [
+   "~/.pyenv"
+  ],
+  "Clear Adobe cache": [
+   "/Applications/Adobe Creative Cloud"
+  ],
+  "Clear Dropbox cache": [
+   "/Applications/Dropbox.app"
+  ],
+  "Clear Google Drive File Stream cache": [
+   "/Applications/Google Drive.app"
+  ]
+ },
+ "personas": [
+  {
+   "id": "personal",
+   "title": "I use it for personal stuff",
+   "icon": "house",
+   "subtitle": "Photos, browsing, email, the everyday things."
+  },
+  {
+   "id": "work",
+   "title": "My job or IT department manages it",
+   "icon": "building.2",
+   "subtitle": "We'll leave the remote tools your IT team may rely on alone."
+  },
+  {
+   "id": "developer",
+   "title": "I write code",
+   "icon": "chevron.left.forwardslash.chevron.right",
+   "subtitle": "We'll keep SSH on and offer to clean developer caches."
+  },
+  {
+   "id": "traveler",
+   "title": "I travel or use café and hotel Wi-Fi",
+   "icon": "airplane",
+   "subtitle": "We'll make this Mac harder to spot on shared networks."
+  },
+  {
+   "id": "shared",
+   "title": "Other people use this Mac too",
+   "icon": "person.2",
+   "subtitle": "We'll keep the guest account available."
+  }
+ ],
+ "steps": [
+  {
+   "id": "tracking",
+   "title": "Tracking and ads",
+   "icon": "eye.slash",
+   "intro": "Stop Apple and the apps on this Mac from quietly building a profile of you.",
+   "items": [
+    {
+     "type": "toggle",
+     "id": "ads",
+     "title": "Turn off personalized ads",
+     "default": true,
+     "what": "Stops Apple using what you do on this Mac to choose which ads you see, and limits ad tracking.",
+     "notice": "Nothing day to day. Ads in Apple apps become less tailored to you.",
+     "tweakIDs": [
+      "Disable personalized advertisements and identifier tracking"
+     ]
+    },
+    {
+     "type": "toggle",
+     "id": "telemetry",
+     "title": "Stop apps reporting how you use them",
+     "default": true,
+     "what": "Turns off usage reporting in apps you have installed that support it, like Microsoft Office, Firefox or Homebrew.",
+     "notice": "Nothing. These apps work the same, they just stop sending usage data.",
+     "tweakIDs": [
+      "Disable Microsoft Office telemetry",
+      "Disable Firefox telemetry",
+      "Disable Homebrew user behavior analytics",
+      "Disable NET Core CLI telemetry",
+      "Disable PowerShell Core telemetry"
+     ]
+    },
+    {
+     "type": "toggle",
+     "id": "recents",
+     "title": "Hide recently used apps in the Dock",
+     "default": false,
+     "defaultsBy": {
+      "shared": true
+     },
+     "what": "Stops the Dock showing a section of apps you opened recently.",
+     "notice": "Anyone glancing at your screen can't see what you've been using.",
+     "tweakIDs": [
+      "Disable display of recent applications on Dock"
+     ]
+    },
+    {
+     "type": "toggle",
+     "id": "icloud-save",
+     "title": "Save new documents to this Mac, not iCloud",
+     "default": false,
+     "what": "New documents are saved on this Mac unless you choose iCloud yourself.",
+     "notice": "Save dialogs start in a folder on your Mac. Nothing already in iCloud moves.",
+     "tweakIDs": [
+      "Disable automatic storage of documents in iCloud Drive"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "siri",
+   "title": "Siri",
+   "icon": "waveform",
+   "intro": "Siri can send recordings of what you say to Apple to help improve it. You choose how much Siri does.",
+   "items": [
+    {
+     "type": "choice",
+     "id": "siri",
+     "title": "How should Siri work?",
+     "default": "no-sharing",
+     "options": [
+      {
+       "id": "keep",
+       "title": "Leave Siri as it is",
+       "what": "No changes.",
+       "notice": "Nothing changes.",
+       "tweakIDs": []
+      },
+      {
+       "id": "no-sharing",
+       "title": "Keep Siri, but don't share my recordings",
+       "what": "Siri keeps working, but stops sending audio of your requests to Apple for review.",
+       "notice": "Nothing. Siri works exactly the same.",
+       "tweakIDs": [
+        "Disable participation in Siri data collection"
+       ]
+      },
+      {
+       "id": "off",
+       "title": "Turn Siri off completely",
+       "what": "Turns Siri off, stops the setup prompt, and removes Siri from the menu bar.",
+       "notice": "“Hey Siri” and the Siri button stop working.",
+       "tweakIDs": [
+        "Disable participation in Siri data collection",
+        "Disable \"Ask Siri\"",
+        "Disable Siri voice feedback",
+        "Disable \"Do you want to enable Siri?\" pop-up",
+        "Remove Siri from menu bar",
+        "Remove Siri from status menu"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "protect",
+   "title": "Lock it down",
+   "icon": "lock.shield",
+   "intro": "Keep strangers, on your network or next to your desk, out of your Mac.",
+   "items": [
+    {
+     "type": "toggle",
+     "id": "firewall",
+     "title": "Hide this Mac from strangers on the network",
+     "default": true,
+     "what": "Turns on the built-in firewall and stops this Mac answering “are you there?” checks from other computers.",
+     "notice": "Usually nothing. An app may ask once to allow incoming connections.",
+     "tweakIDs": [
+      "Enable application firewall",
+      "Enable stealth mode",
+      "Enable firewall logging"
+     ]
+    },
+    {
+     "type": "toggle",
+     "id": "ask-apps",
+     "title": "Ask before apps accept connections",
+     "default": false,
+     "defaultsBy": {
+      "traveler": true
+     },
+     "what": "Signed apps no longer get automatic permission to accept connections from other computers.",
+     "notice": "Apps like Zoom or games may ask your permission the first time.",
+     "tweakIDs": [
+      "Disable automatic incoming connections for signed apps",
+      "Disable automatic incoming connections for downloaded signed apps"
+     ]
+    },
+    {
+     "type": "toggle",
+     "id": "lock",
+     "title": "Require your password when it wakes up",
+     "default": true,
+     "what": "Asks for your password right after sleep or the screen saver.",
+     "notice": "You'll type your password (or use Touch ID) more often.",
+     "tweakIDs": [
+      "Enable password requirement for waking from sleep or screen saver",
+      "Enable session lock five seconds after screen saver initiation"
+     ]
+    },
+    {
+     "type": "toggle",
+     "id": "guest",
+     "title": "Turn off the guest account",
+     "default": true,
+     "defaultsBy": {
+      "shared": false
+     },
+     "what": "Removes guest log-in and guest access to shared folders.",
+     "notice": "No “Guest User” option on the log-in screen.",
+     "tweakIDs": [
+      "Disable guest account login",
+      "Disable guest file sharing over SMB",
+      "Disable guest file sharing over AFP"
+     ]
+    },
+    {
+     "type": "toggle",
+     "id": "printers",
+     "title": "Stop sharing printers",
+     "default": true,
+     "what": "Other computers can't print through, or manage, printers connected to this Mac.",
+     "notice": "Nothing, unless others print through your Mac.",
+     "tweakIDs": [
+      "Disable local printer sharing with other computers",
+      "Disable printing from external addresses, including the internet",
+      "Disable remote printer administration"
+     ]
+    },
+    {
+     "type": "toggle",
+     "id": "airdrop",
+     "title": "Turn off AirDrop",
+     "default": false,
+     "defaultsBy": {
+      "traveler": true
+     },
+     "what": "Stops this Mac sending or receiving files with AirDrop.",
+     "notice": "You can't AirDrop to or from this Mac.",
+     "tweakIDs": [
+      "Disable AirDrop file sharing"
+     ]
+    },
+    {
+     "type": "toggle",
+     "id": "bonjour",
+     "title": "Don't announce this Mac on the network",
+     "default": false,
+     "defaultsBy": {
+      "traveler": true
+     },
+     "what": "Stops this Mac broadcasting its name and services to other devices on the same Wi-Fi.",
+     "notice": "Other devices may not find things this Mac shares, like its screen or files.",
+     "tweakIDs": [
+      "Disable Bonjour multicast advertising"
+     ]
+    },
+    {
+     "type": "choice",
+     "id": "remote",
+     "title": "Do you ever connect to this Mac from another computer?",
+     "default": "no",
+     "defaultsBy": {
+      "developer": "yes",
+      "work": "it"
+     },
+     "options": [
+      {
+       "id": "no",
+       "title": "No, never",
+       "what": "Turns off remote log-in (SSH), remote management and remote control by scripts, plus two old, insecure services.",
+       "notice": "Nothing, unless you use remote access.",
+       "tweakIDs": [
+        "Disable incoming SSH and SFTP remote logins",
+        "Disable remote management service",
+        "Disable remote Apple events",
+        "Disable the insecure TFTP service",
+        "Disable insecure telnet protocol"
+       ]
+      },
+      {
+       "id": "yes",
+       "title": "Yes, I use SSH or screen sharing",
+       "what": "Keeps remote access, and only turns off two old, insecure services nobody should need.",
+       "notice": "Nothing.",
+       "tweakIDs": [
+        "Disable the insecure TFTP service",
+        "Disable insecure telnet protocol"
+       ]
+      },
+      {
+       "id": "it",
+       "title": "My IT department does",
+       "what": "Leaves the remote tools IT may use alone, and only turns off two old, insecure services.",
+       "notice": "Nothing.",
+       "tweakIDs": [
+        "Disable the insecure TFTP service",
+        "Disable insecure telnet protocol"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cleanup",
+   "title": "Clean up",
+   "icon": "sparkles",
+   "intro": "Clear out leftover files and traces. These delete data, so they can't be undone, but your documents are never touched.",
+   "warning": "Cleanup can't be undone.",
+   "items": [
+    {
+     "type": "toggle",
+     "id": "caches",
+     "title": "Clear app caches and old logs",
+     "default": true,
+     "what": "Deletes temporary files and logs that apps and macOS leave behind.",
+     "notice": "Some apps open a little slower once while they rebuild their caches.",
+     "tweakIDs": [
+      "Clear installation logs",
+      "Clear system application logs",
+      "Clear user application logs",
+      "Clear Mail app logs",
+      "Clear system maintenance logs",
+      "Clear CUPS printer job cache",
+      "Clear Adobe cache",
+      "Clear Dropbox cache",
+      "Clear Google Drive File Stream cache"
+     ]
+    },
+    {
+     "type": "toggle",
+     "id": "dev-caches",
+     "title": "Clear developer caches",
+     "default": false,
+     "defaultsBy": {
+      "developer": true
+     },
+     "what": "Deletes Xcode build data and package-manager caches (Homebrew, npm, Yarn, Gradle, Composer, pyenv) that are installed here.",
+     "notice": "Your next builds and installs re-download what they need, so they're slower once.",
+     "tweakIDs": [
+      "Clear Xcode's derived data and archives",
+      "Clear Homebrew cache",
+      "Clear NPM cache",
+      "Clear Yarn cache",
+      "Clear Gradle cache",
+      "Clear Composer cache",
+      "Clear Pyenv-Virtualenv cache"
+     ]
+    },
+    {
+     "type": "choice",
+     "id": "browsers",
+     "title": "What about your web browsers?",
+     "default": "none",
+     "options": [
+      {
+       "id": "none",
+       "title": "Leave them alone",
+       "what": "No changes to Safari, Chrome or Firefox.",
+       "notice": "Nothing.",
+       "tweakIDs": []
+      },
+      {
+       "id": "caches",
+       "title": "Clear cached files only",
+       "what": "Deletes saved copies of web pages and images. History, bookmarks and log-ins stay.",
+       "notice": "Websites load a little slower the first time.",
+       "tweakIDs": [
+        "Clear Chrome cache",
+        "Clear Firefox cache",
+        "Clear Safari URL bar web page icons",
+        "Clear Safari webpage previews (thumbnails)",
+        "Clear Safari cached blobs, URLs and timestamps"
+       ]
+      },
+      {
+       "id": "everything",
+       "title": "Clear history and cookies too",
+       "what": "Also deletes browsing and download history, open tabs and cookies. Bookmarks and saved passwords stay.",
+       "notice": "You'll be signed out of websites and your history will be empty.",
+       "tweakIDs": [
+        "Clear Chrome cache",
+        "Clear Firefox cache",
+        "Clear Safari URL bar web page icons",
+        "Clear Safari webpage previews (thumbnails)",
+        "Clear Safari cached blobs, URLs and timestamps",
+        "Clear Safari browsing history",
+        "Clear Safari downloads history",
+        "Clear Safari frequently visited sites",
+        "Clear Safari last session (open tabs) history",
+        "Clear Safari history copy",
+        "Clear search term history embedded in Safari preferences",
+        "Clear Safari cookies",
+        "Clear Chrome browsing history",
+        "Clear Firefox form history",
+        "Clear Firefox cookies",
+        "Clear Firefox session restore data (loads after the browser closes or crashes)"
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -123,7 +123,8 @@ struct SidebarView: View {
                     Text("\(p.tweakIDs.count)").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                 }
             } icon: {
-                Image(systemName: isActive ? "person.crop.square.fill" : "person.crop.square")
+                Image(systemName: p.wizardAnswers != nil ? "wand.and.stars" : (isActive ? "person.crop.square.fill" : "person.crop.square"))
+                    .foregroundStyle(isActive ? Color.accentColor : .secondary)
             }
         }
         .buttonStyle(.plain)

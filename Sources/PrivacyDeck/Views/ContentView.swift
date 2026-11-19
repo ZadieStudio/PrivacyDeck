@@ -26,6 +26,9 @@ struct ContentView: View {
             set: { if !$0 { model.pendingConfirmation = nil } }
         )) { ConfirmRunSheet() }
         .sheet(item: $model.session) { session in RunSheet(session: session) }
+        .sheet(item: $model.wizard) { wizard in
+            WizardView(session: wizard).interactiveDismissDisabled()
+        }
         .alert("PrivacyDeck", isPresented: Binding(
             get: { model.alertMessage != nil },
             set: { if !$0 { model.alertMessage = nil } }
@@ -40,6 +43,16 @@ struct ContentView: View {
     private var toolbar: some ToolbarContent {
         ToolbarItem(placement: .navigation) {
             ProfileSwitcher(showSaveProfile: $showSaveProfile)
+        }
+        ToolbarItem {
+            Button {
+                model.openWizard()
+            } label: {
+                Label("Checkup", systemImage: "wand.and.stars")
+            }
+            .help(model.activeProfile?.wizardAnswers != nil
+                  ? "Run the Privacy Checkup again to change “\(model.activeProfile!.name)”"
+                  : "Run the Privacy Checkup: a few plain questions that build a profile for you")
         }
         ToolbarItem {
             Button {
@@ -123,6 +136,7 @@ struct ProfileSwitcher: View {
                 Button("What's Active on This Mac") { model.selectCurrentlyActive() }
             }
             Divider()
+            Button("Run Privacy Checkup…") { model.openWizard() }
             if let p = model.activeProfile, model.activeProfileIsDirty {
                 Button("Update “\(p.name)” with Changes") { model.updateProfile(p) }
             }
