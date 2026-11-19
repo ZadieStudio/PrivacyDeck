@@ -51,8 +51,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Running from `swift run` has no bundle; make sure we still get a Dock icon and focus.
         NSApp.setActivationPolicy(.regular)
         NSApp.activate(ignoringOtherApps: true)
+        #if DEBUG
         SyncSelfTest.runIfRequested()
         Snapshot.runIfRequested()
+        #endif
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }

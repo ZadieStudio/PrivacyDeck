@@ -31,14 +31,47 @@ in the spirit of O&O ShutUp10: every setting categorised, one toggle each, prese
   commands land in root's preferences. PrivacyDeck sends user-domain `defaults` calls to your
   account, and sets `HOME`, `USER` and `$UID` to you.
 
+## Install
+
+Download the latest `PrivacyDeck-x.y.z.dmg` from Releases (signed with a Developer ID and notarized by Apple),
+or use the Homebrew cask.
+
+PrivacyDeck isn't on the Mac App Store and can't be: App Store apps must be sandboxed and may not ask
+for root privileges, and applying these settings needs both.
+
 ## Build
 
 ```bash
-scripts/build-app.sh        # → build/PrivacyDeck.app
+scripts/build-app.sh        # → build/PrivacyDeck.app (ad-hoc signed, universal)
 open build/PrivacyDeck.app
 ```
 
-Requires Xcode / Swift 5.10+ and macOS 14+.
+Requires Xcode / Swift 5.10+. Runs on macOS 14+.
+
+Debug builds (`swift build`) include two developer aids: `--snapshot out.png` renders the window offscreen,
+and `--test-sync <empty-dir>` runs the profile sync self-test.
+
+## Release
+
+```bash
+scripts/release.sh          # → build/release/PrivacyDeck-<VERSION>.dmg + Homebrew cask
+```
+
+The script signs with the hardened runtime, builds a DMG, notarizes and staples it, and fills in
+`packaging/privacydeck.rb.template`. It reads settings from the environment or an untracked `release.env`:
+
+```bash
+SIGN_IDENTITY="Developer ID Application: Your Name (TEAMID)"
+NOTARY_PROFILE=my-notary-profile            # from: xcrun notarytool store-credentials
+# …or an App Store Connect API key:
+# ASC_KEY_ID=… ASC_ISSUER_ID=… ASC_KEY_PATH=~/path/AuthKey_….p8
+```
+
+Bump `VERSION` for each release. The build number is the git commit count.
+
+## License
+
+AGPL-3.0, the same as privacy.sexy, whose scripts PrivacyDeck bundles in compiled form. See [LICENSE](LICENSE).
 
 ## Updating the catalog
 
@@ -58,4 +91,4 @@ reported and skipped when loading.
 - Profiles, selection, history: `~/Library/Application Support/PrivacyDeck/state.json`
 - Run scripts and logs: `~/Library/Caches/PrivacyDeck/runs/`
 
-Scripts are from privacy.sexy (AGPL-3.0).
+Scripts are from [privacy.sexy](https://github.com/undergroundwires/privacy.sexy) by undergroundwires (AGPL-3.0).

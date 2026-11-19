@@ -1,0 +1,19 @@
+cask "privacydeck" do
+  version "__VERSION__"
+  sha256 "__SHA256__"
+
+  url "https://github.com/OWNER/PrivacyDeck/releases/download/v#{version}/PrivacyDeck-#{version}.dmg"
+  name "PrivacyDeck"
+  desc "Toggle-based GUI for the privacy.sexy macOS privacy and security scripts"
+  homepage "https://github.com/OWNER/PrivacyDeck"
+
+  depends_on macos: ">= :sonoma"
+
+  app "PrivacyDeck.app"
+
+  zap trash: [
+    "~/Library/Application Support/PrivacyDeck",
+    "~/Library/Caches/PrivacyDeck",
+    "~/Library/Preferences/com.zadiestudio.PrivacyDeck.plist",
+  ]
+end

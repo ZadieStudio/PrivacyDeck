@@ -1,3 +1,4 @@
+#if DEBUG
 import Foundation
 
 /// Debug aid: `PrivacyDeck --test-sync <empty-dir>` simulates two Macs sharing one folder.
@@ -71,3 +72,4 @@ enum SyncSelfTest {
         exit(failures == 0 ? 0 : 1)
     }
 }
+#endif
