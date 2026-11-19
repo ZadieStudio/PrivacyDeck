@@ -9,6 +9,8 @@ in the spirit of O&O ShutUp10: every setting categorised, one toggle each, prese
   toggle per group, search across names, categories and docs.
 - **Live state dots**: green = already active on this Mac, orange = not active. These are read without admin
   rights for `defaults`-based settings, the Application Firewall and Gatekeeper. One-shot cleanups have no state.
+- **Filters**: chips above the list for Recommended / Strict / Not recommended (multi-select, with counts),
+  plus a status filter: active on this Mac, not active, revertible, one-way.
 - **Presets**: Recommended / Strict / Everything / None, plus "Select what's active on this Mac".
 - **Built-in profiles**: Everyday Privacy, Hardened Mac, Spring Clean, Developer, Travel / Public Wi-Fi.
   Read-only; "Duplicate to Edit" copies one into your profiles. Defined in

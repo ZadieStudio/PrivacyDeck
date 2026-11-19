@@ -22,6 +22,7 @@ enum Snapshot {
         }
         if let b = model.builtInProfiles.first(where: { $0.id == "builtin.hardened" }) { model.load(b) }
         model.setSelected([model.index.byID["Disable remote Apple events"]!], false)
+        if args.contains("--filter") { model.levelFilter = [.strict, .notRecommended]; model.statusFilter = .revertible }
         if args.count > i + 3, let t = Int(args[i + 3]) { model.inspectedID = model.visibleGroups.flatMap(\.tweaks)[t].id }
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1400, height: 860),
                               styleMask: [.titled, .closable, .resizable, .fullSizeContentView], backing: .buffered, defer: false)

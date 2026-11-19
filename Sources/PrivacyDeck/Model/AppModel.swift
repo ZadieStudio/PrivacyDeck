@@ -2,6 +2,40 @@ import AppKit
 import Foundation
 import UniformTypeIdentifiers
 
+/// Recommendation filter chips (nil level = not recommended).
+enum LevelFilter: String, CaseIterable, Identifiable {
+    case recommended, strict, notRecommended
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .recommended: "Recommended"
+        case .strict: "Strict"
+        case .notRecommended: "Not recommended"
+        }
+    }
+    func matches(_ level: Level?) -> Bool {
+        switch self {
+        case .recommended: level == .standard
+        case .strict: level == .strict
+        case .notRecommended: level == nil
+        }
+    }
+}
+
+enum StatusFilter: String, CaseIterable, Identifiable {
+    case any, active, notActive, revertible, oneWay
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .any: "Any status"
+        case .active: "Active on this Mac"
+        case .notActive: "Not active"
+        case .revertible: "Revertible"
+        case .oneWay: "One-way"
+        }
+    }
+}
+
 enum SidebarItem: Hashable {
     case all
     case selected
@@ -20,6 +54,39 @@ final class AppModel {
 
     var sidebar: SidebarItem = .all
     var search = ""
+    /// Empty = show every level.
+    var levelFilter: Set<LevelFilter> = []
+    var statusFilter: StatusFilter = .any
+    var isFiltering: Bool { !levelFilter.isEmpty || statusFilter != .any }
+
+    func clearFilters() {
+        levelFilter = []
+        statusFilter = .any
+    }
+
+    private func passesFilters(_ t: Tweak) -> Bool {
+        if !levelFilter.isEmpty && !levelFilter.contains(where: { $0.matches(t.level) }) { return false }
+        switch statusFilter {
+        case .any: return true
+        case .active: return liveStates[t.id] == .active
+        case .notActive: return liveStates[t.id] == .inactive
+        case .revertible: return t.isRevertible
+        case .oneWay: return !t.isRevertible
+        }
+    }
+
+    /// How many tweaks in the current sidebar scope match a level chip (ignoring the level filter itself).
+    func count(for level: LevelFilter) -> Int {
+        scopeTweaks.filter { level.matches($0.level) }.count
+    }
+
+    private var scopeTweaks: [Tweak] {
+        switch sidebar {
+        case .all: index.tweaks
+        case .selected: index.tweaks.filter { selection.contains($0.id) }
+        case .category(let id): index.tweaks.filter { index.topLevel[$0.id] == id }
+        }
+    }
     var inspectedID: String?
     var liveStates: [String: LiveState] = [:]
     var isProbing = false
@@ -69,6 +136,7 @@ final class AppModel {
         return base.compactMap { group in
             let tweaks = group.tweaks.filter { t in
                 if sidebar == .selected && !selection.contains(t.id) { return false }
+                if !passesFilters(t) { return false }
                 if q.isEmpty { return true }
                 return t.displayName.lowercased().contains(q)
                     || group.path.joined(separator: " ").lowercased().contains(q)

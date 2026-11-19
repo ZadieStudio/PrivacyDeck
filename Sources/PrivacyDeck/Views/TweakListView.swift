@@ -8,11 +8,15 @@ struct TweakListView: View {
         let groups = model.visibleGroups
         Group {
             if groups.isEmpty {
-                ContentUnavailableView(
-                    model.sidebar == .selected ? "Nothing Selected" : "No Matches",
-                    systemImage: model.sidebar == .selected ? "checklist.unchecked" : "magnifyingglass",
-                    description: Text(model.sidebar == .selected ? "Toggle settings on, or pick a preset." : "Try a different search.")
-                )
+                ContentUnavailableView {
+                    Label(model.sidebar == .selected && !model.isFiltering ? "Nothing Selected" : "No Matches",
+                          systemImage: model.sidebar == .selected && !model.isFiltering ? "checklist.unchecked" : "line.3.horizontal.decrease.circle")
+                } description: {
+                    Text(model.isFiltering ? "No settings here match the current filters."
+                         : model.sidebar == .selected ? "Toggle settings on, or pick a profile." : "Try a different search.")
+                } actions: {
+                    if model.isFiltering { Button("Clear Filters") { model.clearFilters() } }
+                }
             } else {
                 List(selection: $model.inspectedID) {
                     if let b = model.activeBuiltIn {
@@ -46,6 +50,7 @@ struct TweakListView: View {
                 .listStyle(.inset(alternatesRowBackgrounds: true))
             }
         }
+        .safeAreaInset(edge: .top, spacing: 0) { FilterBar() }
         .navigationTitle(title)
         .navigationSubtitle(subtitle)
     }
@@ -221,5 +226,84 @@ struct Badge: View {
         .padding(.vertical, 1.5)
         .foregroundStyle(color)
         .background(color.opacity(0.12), in: Capsule())
+    }
+}
+
+/// Chip row for filtering by recommendation level and status.
+private struct FilterBar: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        @Bindable var model = model
+        HStack(spacing: 6) {
+            Chip(title: "All", count: nil, color: .accentColor, isOn: model.levelFilter.isEmpty) {
+                model.levelFilter = []
+            }
+            ForEach(LevelFilter.allCases) { level in
+                Chip(title: level.title, count: model.count(for: level), color: color(level),
+                     isOn: model.levelFilter.contains(level)) {
+                    if model.levelFilter.contains(level) { model.levelFilter.remove(level) }
+                    else { model.levelFilter.insert(level) }
+                }
+            }
+            Spacer(minLength: 8)
+            Picker("Status", selection: $model.statusFilter) {
+                ForEach(StatusFilter.allCases) { f in
+                    Text(f.title).tag(f)
+                    if f == .any { Divider() }
+                }
+            }
+            .labelsHidden()
+            .fixedSize()
+            .controlSize(.small)
+            .help("Filter by current state or whether a setting can be undone")
+            if model.isFiltering {
+                Button { model.clearFilters() } label: { Image(systemName: "xmark.circle.fill") }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(.secondary)
+                    .help("Clear filters")
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 7)
+        .background(.bar)
+        .overlay(alignment: .bottom) { Divider() }
+    }
+
+    private func color(_ level: LevelFilter) -> Color {
+        switch level {
+        case .recommended: .green
+        case .strict: .orange
+        case .notRecommended: .red
+        }
+    }
+}
+
+private struct Chip: View {
+    let title: String
+    let count: Int?
+    let color: Color
+    let isOn: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 4) {
+                Text(title)
+                if let count {
+                    Text("\(count)").monospacedDigit().opacity(0.7)
+                }
+            }
+            .font(.callout.weight(isOn ? .semibold : .regular))
+            .lineLimit(1)
+            .fixedSize()
+            .padding(.horizontal, 9)
+            .padding(.vertical, 3)
+            .foregroundStyle(isOn ? color : .secondary)
+            .background(isOn ? color.opacity(0.15) : Color.primary.opacity(0.05), in: Capsule())
+            .overlay(Capsule().strokeBorder(isOn ? color.opacity(0.5) : .clear))
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
     }
 }
