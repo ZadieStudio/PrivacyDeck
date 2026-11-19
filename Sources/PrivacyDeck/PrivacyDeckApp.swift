@@ -35,8 +35,13 @@ struct PrivacyDeckApp: App {
                     .keyboardShortcut("r", modifiers: .command)
             }
             CommandGroup(after: .importExport) {
+                Button("Sync Profiles Now") { model.syncProfiles() }
+                    .disabled(!model.sync.isEnabled)
                 Button("Import Profile…") { model.importProfile() }
             }
+        }
+        Settings {
+            SettingsView().environment(model)
         }
     }
 }
@@ -46,6 +51,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Running from `swift run` has no bundle; make sure we still get a Dock icon and focus.
         NSApp.setActivationPolicy(.regular)
         NSApp.activate(ignoringOtherApps: true)
+        SyncSelfTest.runIfRequested()
         Snapshot.runIfRequested()
     }
 

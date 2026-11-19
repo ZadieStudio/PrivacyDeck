@@ -49,7 +49,15 @@ final class AppModel {
     private let probe: StateProbe
 
     var selection: Set<String> { didSet { persist() } }
-    var profiles: [Profile] { didSet { persist() } }
+    var profiles: [Profile] {
+        didSet {
+            persist()
+            if !applyingSync { syncProfiles() }
+        }
+    }
+    let sync = ProfileSync()
+    private var syncedIDs: Set<UUID> = []
+    private var applyingSync = false
     var history: [String: HistoryEntry] { didSet { persist() } }
 
     var sidebar: SidebarItem = .all
@@ -107,12 +115,37 @@ final class AppModel {
         let state = Storage.load()
         self.selection = Set(state.selection).intersection(index.byID.keys)
         self.profiles = state.profiles
+        self.syncedIDs = Set(state.syncedProfileIDs ?? [])
         self.history = state.history
         Task { await refreshLiveStates() }
+        sync.onRemoteChange = { [weak self] in self?.syncProfiles() }
+        syncProfiles()
     }
 
     private func persist() {
-        Storage.save(PersistedState(selection: selection.sorted(), profiles: profiles, history: history))
+        Storage.save(PersistedState(selection: selection.sorted(), profiles: profiles, history: history,
+                                    syncedProfileIDs: syncedIDs.sorted { $0.uuidString < $1.uuidString }))
+    }
+
+    // MARK: - iCloud sync
+
+    func syncProfiles() {
+        guard sync.isEnabled else { return }
+        guard let result = sync.reconcile(local: profiles, known: syncedIDs, catalogVersion: index.catalog.version) else { return }
+        applyingSync = true
+        if result.profiles != profiles { profiles = result.profiles }
+        syncedIDs = result.known
+        applyingSync = false
+        persist()
+        if let id = activeProfileID, !profiles.contains(where: { $0.id == id }) { activeProfileID = nil }
+    }
+
+    func setSyncEnabled(_ on: Bool) {
+        // Start from an empty "known" set either way: the first sync after enabling is a pure
+        // union, so nothing gets deleted just because sync was off for a while.
+        syncedIDs = []
+        sync.isEnabled = on
+        if on { syncProfiles() } else { sync.stopWatching(); persist() }
     }
 
     // MARK: - Lookup
@@ -188,13 +221,14 @@ final class AppModel {
     func updateProfile(_ p: Profile) {
         guard let i = profiles.firstIndex(where: { $0.id == p.id }) else { return }
         profiles[i].tweakIDs = selection.sorted()
-        profiles[i].updatedAt = Date()
+        profiles[i].updatedAt = .stamp
         activeProfileID = p.id
     }
 
     func rename(_ p: Profile, to name: String) {
         guard let i = profiles.firstIndex(where: { $0.id == p.id }) else { return }
         profiles[i].name = name
+        profiles[i].updatedAt = .stamp
     }
 
     func delete(_ p: Profile) {
@@ -236,6 +270,7 @@ final class AppModel {
             do {
                 var p = try decoder.decode(ProfileFile.self, from: Data(contentsOf: url)).profile
                 p.id = UUID()
+                p.updatedAt = .stamp
                 if profiles.contains(where: { $0.name == p.name }) { p.name += " (imported)" }
                 profiles.append(p)
             } catch {

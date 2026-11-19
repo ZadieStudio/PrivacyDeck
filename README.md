@@ -18,6 +18,11 @@ in the spirit of O&O ShutUp10: every setting categorised, one toggle each, prese
   fails if an id is missing from the catalog or comes from "Privacy over security".
 - **Profile switcher** in the toolbar: built-in profiles, your profiles and quick presets in one menu,
   showing which is loaded and whether you've edited it.
+- **iCloud sync** (Settings, ⌘,): profiles sync through `iCloud Drive/PrivacyDeck/Profiles`, one JSON file
+  per profile (the same format as an exported profile). The newest edit wins, and deletions carry over to your
+  other Macs. Turning sync on merges your local and synced profiles together without deleting anything.
+  Selection and run history stay on each Mac.
+  Test the merge logic with `.build/debug/PrivacyDeck --test-sync <empty-dir>`.
 - **Profiles**: save, update, rename, delete, export to JSON and import on another Mac.
 - **In-app apply/revert**: one admin password prompt, per-item progress and output, plus a run history.
   "Open in Terminal" and "Export script" are there if you'd rather run it yourself.

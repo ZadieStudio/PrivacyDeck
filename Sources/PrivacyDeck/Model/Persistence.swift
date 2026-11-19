@@ -6,8 +6,13 @@ struct Profile: Codable, Identifiable, Hashable {
     var name: String
     var notes: String = ""
     var tweakIDs: [String]
-    var createdAt: Date = Date()
-    var updatedAt: Date = Date()
+    var createdAt: Date = .stamp
+    var updatedAt: Date = .stamp
+}
+
+extension Date {
+    /// Now, truncated to whole seconds so it survives an ISO-8601 round trip unchanged.
+    static var stamp: Date { Date(timeIntervalSince1970: floor(Date().timeIntervalSince1970)) }
 }
 
 /// A curated profile that ships with the app (read-only; duplicate to edit).
@@ -51,6 +56,8 @@ struct PersistedState: Codable {
     var profiles: [Profile] = []
     /// Last run outcome per tweak id.
     var history: [String: HistoryEntry] = [:]
+    /// Profile ids present in the iCloud folder at the last sync (optional so older state files still load).
+    var syncedProfileIDs: [UUID]?
 }
 
 enum Storage {

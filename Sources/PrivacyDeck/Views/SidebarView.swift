@@ -46,6 +46,11 @@ struct SidebarView: View {
                 HStack {
                     Text("My Profiles")
                     Spacer()
+                    SettingsLink {
+                        SyncStatusLabel(status: model.sync.status)
+                    }
+                    .buttonStyle(.plain)
+                    .help("iCloud sync settings")
                     Button { model.importProfile() } label: { Image(systemName: "square.and.arrow.down") }
                         .buttonStyle(.plain)
                         .help("Import a profile")
