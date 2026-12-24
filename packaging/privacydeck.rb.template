@@ -4,10 +4,10 @@ cask "privacydeck" do
 
   url "https://github.com/paulzadie/PrivacyDeck/releases/download/v#{version}/PrivacyDeck-#{version}.dmg"
   name "PrivacyDeck"
-  desc "Toggle-based GUI for the privacy.sexy macOS privacy and security scripts"
+  desc "Toggle-based GUI for privacy.sexy scripts"
   homepage "https://github.com/paulzadie/PrivacyDeck"
 
-  depends_on macos: ">= :sonoma"
+  depends_on macos: :sonoma
 
   app "PrivacyDeck.app"
 
