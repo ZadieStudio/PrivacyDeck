@@ -1,4 +1,5 @@
 import Foundation
+import PDSqlite
 import SQLite3
 
 /// Turns off the personal knowledge graph macOS keeps in ~/Library/IntelligencePlatform.
@@ -8,8 +9,9 @@ import SQLite3
 /// views are set to 1, and triggers keep the pipeline from turning them back on.
 /// Holidays, sports teams, world knowledge, source confidence, and Biome's own indexes stay.
 /// The deleted rows are not kept. Revert lets collection start again from empty.
+/// Search indexes that use a private tokenizer are emptied without opening them.
 ///
-/// Keep the view list, table list, and trigger prefix in step with knowledge-graph.py.
+/// Keep the view list, table list, trigger prefix, and index reset in step with knowledge-graph.py.
 enum KnowledgeGraph {
     static let tweakID = "Disable personal knowledge graph"
     static let triggerPrefix = "pkg_guard_"
@@ -245,21 +247,201 @@ enum KnowledgeGraph {
         db.checkpoint()
     }
 
+    /// Delete personal rows and empty every search index.
+    ///
+    /// A missing tokenizer used to abort the delete. The index triggers insert into the
+    /// virtual table, and system SQLite cannot open Apple's `unicode61wrapper` tokenizer.
+    /// For those indexes, drop the triggers, delete the rows, write the empty index
+    /// records, and put the triggers back so the daemon can index later.
     private static func emptyTables(_ db: SQLDB) throws {
         let tables = try dataTables(db)
-        let indexes = try db.strings("SELECT name FROM sqlite_master WHERE sql LIKE 'CREATE VIRTUAL TABLE%fts5%'")
-        func rebuild() throws {
-            for index in indexes {
-                try db.run("INSERT INTO \(quote(index))(\(quote(index))) VALUES ('rebuild')")
+        let indexes = try db.stringPairs("SELECT name, ifnull(sql, '') FROM sqlite_master WHERE sql LIKE 'CREATE VIRTUAL TABLE%fts5%'")
+        let triggers = try db.stringPairs("SELECT name, sql FROM sqlite_master WHERE type = 'trigger' AND sql IS NOT NULL")
+        var blind: [(String, String)] = []
+        var plain: [String] = []
+        for (name, sql) in indexes {
+            if leavesPublicIndex(sql) { continue }
+            do {
+                try rebuildIndex(db, name)
+                plain.append(name)
+            } catch {
+                if missingTokenizer(error) {
+                    blind.append((name, sql))
+                } else {
+                    plain.append(name)
+                }
             }
         }
-        try? rebuild()
+        var saved: [String] = []
+        for (name, _) in blind {
+            for (trigger, triggerSQL) in syncTriggers(triggers, name) where !triggerSQL.isEmpty {
+                try db.run("DROP TRIGGER IF EXISTS \(quote(trigger))")
+                saved.append(triggerSQL)
+            }
+        }
         for table in tables {
             try db.run("DELETE FROM \(quote(table))")
         }
-        do { try rebuild() } catch {
+        if !blind.isEmpty {
+            db.allowShadowTableWrites()
+        }
+        for (name, sql) in blind {
+            try clearIndexWithoutTokenizer(db, name, createSQL: sql)
+        }
+        for triggerSQL in saved {
+            try db.run(triggerSQL)
+        }
+        do {
+            for name in plain {
+                try rebuildIndex(db, name)
+            }
+        } catch {
             throw GraphFailure("Could not refresh a search index: \(error.localizedDescription)")
         }
+    }
+
+    private static func rebuildIndex(_ db: SQLDB, _ index: String) throws {
+        try db.run("INSERT INTO \(quote(index))(\(quote(index))) VALUES ('rebuild')")
+    }
+
+    private static func missingTokenizer(_ error: Error) -> Bool {
+        error.localizedDescription.localizedCaseInsensitiveContains("no such tokenizer")
+    }
+
+    /// `content` names the external table. Empty means the index stores its own text.
+    /// Nil means the statement has no content option. Same scan as knowledge-graph.py.
+    private struct SQLOption {
+        var comma: String.Index
+        var valueStart: String.Index
+        var valueEnd: String.Index
+        var raw: String
+    }
+
+    private static func locateOption(_ sql: String, _ option: String) -> SQLOption? {
+        let lower = sql.lowercased()
+        let token = option.lowercased()
+        var search = lower.startIndex
+        while let range = lower.range(of: token, range: search..<lower.endIndex) {
+            let end = range.upperBound
+            if range.lowerBound == sql.startIndex {
+                search = end
+                continue
+            }
+            if end < sql.endIndex {
+                let next = sql[end]
+                if next.isLetter || next.isNumber || next == "_" {
+                    search = sql.index(after: range.lowerBound)
+                    continue
+                }
+            }
+            var comma = sql.index(before: range.lowerBound)
+            while comma > sql.startIndex && sql[comma].isWhitespace {
+                comma = sql.index(before: comma)
+            }
+            if sql[comma] != "," {
+                search = end
+                continue
+            }
+            var cursor = end
+            while cursor < sql.endIndex && sql[cursor].isWhitespace { cursor = sql.index(after: cursor) }
+            if cursor >= sql.endIndex || sql[cursor] != "=" {
+                search = end
+                continue
+            }
+            cursor = sql.index(after: cursor)
+            while cursor < sql.endIndex && sql[cursor].isWhitespace { cursor = sql.index(after: cursor) }
+            if cursor >= sql.endIndex { return nil }
+            if sql[cursor] == "'" || sql[cursor] == "\"" {
+                let quote = sql[cursor]
+                let literalStart = cursor
+                cursor = sql.index(after: cursor)
+                let rawStart = cursor
+                while cursor < sql.endIndex && sql[cursor] != quote { cursor = sql.index(after: cursor) }
+                let raw = String(sql[rawStart..<cursor])
+                let literalEnd = cursor < sql.endIndex ? sql.index(after: cursor) : cursor
+                return SQLOption(comma: comma, valueStart: literalStart, valueEnd: literalEnd, raw: raw)
+            }
+            let literalStart = cursor
+            while cursor < sql.endIndex && sql[cursor] != "," && sql[cursor] != ")" {
+                cursor = sql.index(after: cursor)
+            }
+            let raw = String(sql[literalStart..<cursor]).trimmingCharacters(in: .whitespaces)
+            return SQLOption(comma: comma, valueStart: literalStart, valueEnd: cursor, raw: raw)
+        }
+        return nil
+    }
+
+    private static func optionValue(_ sql: String, _ option: String) -> String? {
+        locateOption(sql, option)?.raw
+    }
+
+    private static func stripOption(_ sql: String, _ option: String) -> String {
+        guard let found = locateOption(sql, option) else { return sql }
+        return String(sql[..<found.comma]) + String(sql[found.valueEnd...])
+    }
+
+    private static func templateSQL(_ sql: String) throws -> String {
+        guard let tokenize = locateOption(sql, "tokenize") else {
+            throw GraphFailure("Could not clear a search index that uses a private tokenizer.")
+        }
+        var rewritten = String(sql[..<tokenize.valueStart]) + "'unicode61'" + String(sql[tokenize.valueEnd...])
+        rewritten = stripOption(rewritten, "content_rowid")
+        rewritten = stripOption(rewritten, "content")
+        return rewritten
+    }
+
+    private static func leavesPublicIndex(_ sql: String) -> Bool {
+        guard let content = optionValue(sql, "content"), !content.isEmpty else { return false }
+        return publicTables.contains(content) || bookkeeping.contains(content)
+    }
+
+    private static func syncTriggers(_ rows: [(String, String)], _ index: String) -> [(String, String)] {
+        let quoted = quote(index)
+        let prefix = "__" + index + "_"
+        return rows.filter { name, sql in
+            name.hasPrefix(prefix) || sql.contains(quoted)
+        }
+    }
+
+    private static func emptyIndexBlobs(_ createSQL: String) throws -> (averages: Data, structure: Data) {
+        let mem = try SQLDB(":memory:", write: true, create: true)
+        do {
+            try mem.run(try templateSQL(createSQL))
+            guard let name = try mem.strings("SELECT name FROM sqlite_master WHERE sql LIKE 'CREATE VIRTUAL TABLE%fts5%'").first else {
+                throw GraphFailure("Could not clear a search index that uses a private tokenizer.")
+            }
+            try mem.run("INSERT INTO \(quote(name))(\(quote(name))) VALUES ('rebuild')")
+            let rows = try mem.blobsByID("SELECT id, block FROM \(quote(name + "_data")) WHERE id IN (1, 10)")
+            guard let averages = rows[1], let structure = rows[10] else {
+                throw GraphFailure("Could not clear a search index that uses a private tokenizer.")
+            }
+            return (averages, structure)
+        } catch let error as GraphFailure {
+            throw error
+        } catch {
+            throw GraphFailure("Could not clear a search index that uses a private tokenizer: \(error.localizedDescription)")
+        }
+    }
+
+    private static func clearIndexWithoutTokenizer(_ db: SQLDB, _ index: String, createSQL: String) throws {
+        let blobs = try emptyIndexBlobs(createSQL)
+        for suffix in ["_data", "_idx", "_docsize", "_content"] {
+            let shadow = index + suffix
+            let exists = try db.int("SELECT count(*) FROM sqlite_master WHERE name = '\(shadow.replacingOccurrences(of: "'", with: "''"))'") == 1
+            if !exists { continue }
+            try db.run("DELETE FROM \(quote(shadow))")
+            if suffix == "_data" {
+                try db.run("INSERT INTO \(quote(shadow))(id, block) VALUES (1, \(hexLiteral(blobs.averages)))")
+                try db.run("INSERT INTO \(quote(shadow))(id, block) VALUES (10, \(hexLiteral(blobs.structure)))")
+            }
+        }
+    }
+
+    private static func hexLiteral(_ data: Data) -> String {
+        if data.isEmpty { return "X''" }
+        var hex = "X'"
+        for byte in data { hex += String(format: "%02X", byte) }
+        return hex + "'"
     }
 
     private static func dropGuards(_ db: SQLDB) throws {
@@ -366,8 +548,9 @@ private struct GraphFailure: LocalizedError {
 private final class SQLDB {
     private var handle: OpaquePointer?
 
-    init(_ path: String, write: Bool) throws {
-        let flags = write ? SQLITE_OPEN_READWRITE : SQLITE_OPEN_READONLY
+    init(_ path: String, write: Bool, create: Bool = false) throws {
+        var flags: Int32 = write ? SQLITE_OPEN_READWRITE : SQLITE_OPEN_READONLY
+        if create { flags |= SQLITE_OPEN_CREATE }
         guard sqlite3_open_v2(path, &handle, flags, nil) == SQLITE_OK else { throw failure() }
         sqlite3_busy_timeout(handle, write ? 20_000 : 2_000)
     }
@@ -376,6 +559,13 @@ private final class SQLDB {
 
     func run(_ sql: String) throws {
         guard sqlite3_exec(handle, sql, nil, nil, nil) == SQLITE_OK else { throw failure() }
+    }
+
+    /// FTS5 shadow tables reject direct writes unless the schema is writable.
+    /// That is the only way to empty an index whose tokenizer is not in system SQLite.
+    func allowShadowTableWrites() {
+        _ = pd_sqlite_set_config(UnsafeMutableRawPointer(handle), 1010, 0)
+        _ = pd_sqlite_set_config(UnsafeMutableRawPointer(handle), 1011, 1)
     }
 
     func transaction(_ body: () throws -> Void) throws {
@@ -401,17 +591,27 @@ private final class SQLDB {
     }
 
     func strings(_ sql: String) throws -> [String] {
+        try stringRows(sql).map(\.0)
+    }
+
+    func stringPairs(_ sql: String) throws -> [(String, String)] {
+        try stringRows(sql)
+    }
+
+    func blobsByID(_ sql: String) throws -> [Int: Data] {
         var statement: OpaquePointer?
         guard sqlite3_prepare_v2(handle, sql, -1, &statement, nil) == SQLITE_OK else { throw failure() }
         defer { sqlite3_finalize(statement) }
-        var rows: [String] = []
+        var rows: [Int: Data] = [:]
         while true {
             switch sqlite3_step(statement) {
             case SQLITE_ROW:
-                if let text = sqlite3_column_text(statement, 0) {
-                    rows.append(String(cString: text))
+                let id = Int(sqlite3_column_int64(statement, 0))
+                let count = Int(sqlite3_column_bytes(statement, 1))
+                if count > 0, let bytes = sqlite3_column_blob(statement, 1) {
+                    rows[id] = Data(bytes: bytes, count: count)
                 } else {
-                    rows.append("")
+                    rows[id] = Data()
                 }
             case SQLITE_DONE:
                 return rows
@@ -419,6 +619,29 @@ private final class SQLDB {
                 throw failure()
             }
         }
+    }
+
+    private func stringRows(_ sql: String) throws -> [(String, String)] {
+        var statement: OpaquePointer?
+        guard sqlite3_prepare_v2(handle, sql, -1, &statement, nil) == SQLITE_OK else { throw failure() }
+        defer { sqlite3_finalize(statement) }
+        let columns = sqlite3_column_count(statement)
+        var rows: [(String, String)] = []
+        while true {
+            switch sqlite3_step(statement) {
+            case SQLITE_ROW:
+                rows.append((columnText(statement, 0), columns > 1 ? columnText(statement, 1) : ""))
+            case SQLITE_DONE:
+                return rows
+            default:
+                throw failure()
+            }
+        }
+    }
+
+    private func columnText(_ statement: OpaquePointer?, _ index: Int32) -> String {
+        guard let text = sqlite3_column_text(statement, index) else { return "" }
+        return String(cString: text)
     }
 
     private func failure() -> GraphFailure {

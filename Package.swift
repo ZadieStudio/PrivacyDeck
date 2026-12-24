@@ -5,8 +5,15 @@ let package = Package(
     name: "PrivacyDeck",
     platforms: [.macOS(.v14)],
     targets: [
+        .target(
+            name: "PDSqlite",
+            path: "Sources/PDSqlite",
+            publicHeadersPath: "include",
+            linkerSettings: [.linkedLibrary("sqlite3")]
+        ),
         .executableTarget(
             name: "PrivacyDeck",
+            dependencies: ["PDSqlite"],
             path: "Sources/PrivacyDeck",
             resources: [
                 .copy("Resources/catalog.json"),

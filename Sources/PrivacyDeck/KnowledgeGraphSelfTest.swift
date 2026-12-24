@@ -133,6 +133,11 @@ enum KnowledgeGraphSelfTest {
         INSERT INTO event_graph VALUES ('event', 'title', 'hidden');
         INSERT INTO schemaMetadata VALUES ('v1');
         INSERT INTO HolidayEvent VALUES ('New Year');
+        CREATE VIRTUAL TABLE stable_graph_fts USING fts5(object, content='stable_graph', content_rowid='rowid');
+        INSERT INTO stable_graph_fts(stable_graph_fts) VALUES ('rebuild');
+        CREATE TRIGGER "__stable_graph_fts_ad" AFTER DELETE ON stable_graph BEGIN
+          INSERT INTO stable_graph_fts(stable_graph_fts, rowid, object) VALUES ('delete', old.rowid, old.object);
+        END;
         """
         let keyvalue = """
         CREATE TABLE keyvalue (domain TEXT, key TEXT, value BLOB);
@@ -144,8 +149,21 @@ enum KnowledgeGraphSelfTest {
         let entity = """
         CREATE TABLE Person (id INTEGER);
         CREATE TABLE SportsTeams (id INTEGER);
+        CREATE TABLE Alias (id INTEGER PRIMARY KEY, name TEXT);
         INSERT INTO Person VALUES (1);
         INSERT INTO SportsTeams VALUES (4);
+        INSERT INTO Alias VALUES (1, 'secretmarkerxyz');
+        CREATE VIRTUAL TABLE Alias_fts USING fts5(name, content='Alias', content_rowid='id', tokenize='unicode61');
+        INSERT INTO Alias_fts(Alias_fts) VALUES ('rebuild');
+        CREATE TRIGGER "__Alias_fts_ai" AFTER INSERT ON "Alias" BEGIN
+          INSERT INTO "Alias_fts"("rowid", "name") VALUES (new."id", new."name");
+        END;
+        CREATE TRIGGER "__Alias_fts_ad" AFTER DELETE ON "Alias" BEGIN
+          INSERT INTO "Alias_fts"("Alias_fts", "rowid", "name") VALUES ('delete', old."id", old."name");
+        END;
+        PRAGMA writable_schema=ON;
+        UPDATE sqlite_master SET sql = replace(sql, 'unicode61', 'unicode61wrapper') WHERE name = 'Alias_fts';
+        PRAGMA writable_schema=RESET;
         """
         return exec(folder + "/views.db", views)
             && exec(folder + "/graph.db", graph)
@@ -162,6 +180,7 @@ enum KnowledgeGraphSelfTest {
         check(query(file: folder + "views.db", "SELECT enabledStatus FROM viewState WHERE viewOrderedId = 1;") == "0", "\(label) left holidays on")
         check(query(file: folder + "views.db", "SELECT enabledStatus FROM viewState WHERE viewOrderedId = 3;") == "0", "\(label) left Biome's own indexes on")
         check(query(file: folder + "graph.db", "SELECT count(*) FROM stable_graph;") == "0", "\(label) cleared stored facts")
+        check(query(file: folder + "graph.db", "SELECT count(*) FROM sqlite_master WHERE name = '__stable_graph_fts_ad';") == "1", "\(label) left the ordinary search trigger in place")
         check(query(file: folder + "graph.db", "SELECT count(*) FROM schemaMetadata;") == "1", "\(label) left graph bookkeeping in place")
         check(query(file: folder + "graph.db", "SELECT count(*) FROM HolidayEvent;") == "1", "\(label) left holiday rows in the graph")
         check(query(file: folder + "keyvalue.db", "SELECT count(*) FROM keyvalue WHERE domain LIKE 'VisionSignals%';") == "0", "\(label) cleared face records")
@@ -170,6 +189,9 @@ enum KnowledgeGraphSelfTest {
         check(query(file: folder + "Artifacts/confidenceService/sourceConfidence.db", "SELECT count(*) FROM sourceConfidence;") == "1", "\(label) left source confidence")
         check(query(file: biome, "SELECT count(*) FROM Person;") == "0", "\(label) cleared Biome people")
         check(query(file: biome, "SELECT count(*) FROM SportsTeams;") == "1", "\(label) left Biome sports teams")
+        check(query(file: biome, "SELECT count(*) FROM Alias;") == "0", "\(label) cleared rows behind a private search index")
+        check(query(file: biome, "SELECT count(*) FROM sqlite_master WHERE name = '__Alias_fts_ad';") == "1", "\(label) put the private search trigger back")
+        check(!fileContains(biome, "secretmarkerxyz"), "\(label) removed the deleted text from the database file")
         _ = off
         // A later insert is ignored, and turning the view back on by hand does not stick.
         _ = exec(folder + "graph.db", "INSERT INTO stable_graph VALUES ('x','y','z');")
@@ -178,6 +200,26 @@ enum KnowledgeGraphSelfTest {
         check(query(file: folder + "graph.db", "SELECT count(*) FROM stable_graph;") == "0", "\(label) ignores a new fact")
         check(query(file: folder + "views.db", "SELECT enabledStatus FROM viewState WHERE viewOrderedId = 2;") == "1", "\(label) keeps the personal view off")
         check(query(file: folder + "keyvalue.db", "SELECT count(*) FROM keyvalue WHERE domain LIKE 'VisionSignals%';") == "0", "\(label) ignores a new face record")
+        // The guard would swallow this insert. Drop it, put the stock tokenizer name back,
+        // and confirm a later write is indexed. That is the index the daemon opens.
+        let reindexed = exec(biome, """
+        PRAGMA writable_schema=ON;
+        UPDATE sqlite_master SET sql = replace(sql, 'unicode61wrapper', 'unicode61') WHERE name = 'Alias_fts';
+        PRAGMA writable_schema=RESET;
+        DROP TRIGGER IF EXISTS "pkg_guard_Alias";
+        INSERT INTO Alias VALUES (2, 'afterclearname');
+        """)
+        check(reindexed && query(file: biome, "SELECT rowid FROM Alias_fts WHERE Alias_fts MATCH 'afterclearname';") == "2", "\(label) left a search index that can be written again")
+        check(!fileContains(biome, "secretmarkerxyz"), "\(label) kept the deleted text out after a later write")
+    }
+
+    private static func fileContains(_ path: String, _ needle: String) -> Bool {
+        guard let bytes = needle.data(using: .utf8) else { return false }
+        for suffix in ["", "-wal"] {
+            guard let data = try? Data(contentsOf: URL(fileURLWithPath: path + suffix)) else { continue }
+            if data.range(of: bytes) != nil { return true }
+        }
+        return false
     }
 
     private static func query(file: String, _ sql: String) -> String {
