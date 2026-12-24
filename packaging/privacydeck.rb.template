@@ -2,10 +2,10 @@ cask "privacydeck" do
   version "__VERSION__"
   sha256 "__SHA256__"
 
-  url "https://github.com/paulzadie/PrivacyDeck/releases/download/v#{version}/PrivacyDeck-#{version}.dmg"
+  url "https://github.com/ZadieStudio/PrivacyDeck/releases/download/v#{version}/PrivacyDeck-#{version}.dmg"
   name "PrivacyDeck"
   desc "Toggle-based GUI for privacy.sexy scripts"
-  homepage "https://github.com/paulzadie/PrivacyDeck"
+  homepage "https://zadie.com/products/privacydeck/"
 
   depends_on macos: :sonoma
 

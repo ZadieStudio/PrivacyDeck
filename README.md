@@ -46,8 +46,12 @@ in the spirit of O&O ShutUp10: every setting categorised, one toggle each, prese
 
 ## Install
 
-Download the latest `PrivacyDeck-x.y.z.dmg` from Releases (signed with a Developer ID and notarized by Apple),
-or use the Homebrew cask.
+Download the latest `PrivacyDeck-x.y.z.dmg` from [Releases](https://github.com/ZadieStudio/PrivacyDeck/releases) (signed with a Developer ID and notarized by Apple), or:
+
+```bash
+brew tap paulzadie/privacydeck
+brew install --cask privacydeck
+```
 
 PrivacyDeck isn't on the Mac App Store and can't be: App Store apps must be sandboxed and may not ask
 for root privileges, and applying these settings needs both.
