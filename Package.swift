@@ -8,7 +8,14 @@ let package = Package(
         .executableTarget(
             name: "PrivacyDeck",
             path: "Sources/PrivacyDeck",
-            resources: [.copy("Resources/catalog.json"), .copy("Resources/builtin-profiles.json"), .copy("Resources/wizard.json")]
+            resources: [
+                .copy("Resources/catalog.json"),
+                .copy("Resources/builtin-profiles.json"),
+                .copy("Resources/wizard.json"),
+                .copy("Resources/native.json"),
+                .copy("Resources/knowledge-graph.py"),
+            ],
+            linkerSettings: [.linkedLibrary("sqlite3")]
         ),
     ]
 )

@@ -38,6 +38,7 @@ in the spirit of O&O ShutUp10: every setting categorised, one toggle each, prese
 - **Profiles**: save, update, rename, delete, export to JSON and import on another Mac.
 - **In-app apply/revert**: one admin password prompt, per-item progress and output, plus a run history.
   "Open in Terminal" and "Export script" are there if you'd rather run it yourself.
+- **Personal knowledge graph** (Apple Intelligence, strict, included in Hardened Mac): stops the on-device graph described by [Eighth Rank](https://8rank.ai/game/apple-intelligence-personal-knowledge-graph) and deletes the personal rows already stored. Holidays, sports, and world knowledge stay. Needs Full Disk Access. Reverting it lets collection start again and does not restore the old rows. `launchctl disable` is not used. It does not stick.
 - **Safer runs**: warnings before running unrecommended, one-way or security-weakening items.
 - **Correct user context**: upstream re-runs the whole script under sudo, so bare `defaults write`
   commands land in root's preferences. PrivacyDeck sends user-domain `defaults` calls to your
@@ -97,6 +98,10 @@ scripts/build-app.sh
 
 Profiles store setting ids (the setting names), so they keep working across catalog updates. Missing ids are
 reported and skipped when loading.
+
+PrivacyDeck's own tweaks live in `Sources/PrivacyDeck/Resources/native.json` and are merged in at launch.
+A catalog export does not remove them. The personal knowledge graph tweak runs inside the app, as you,
+because the databases must stay owned by your account. The same Python program is what an exported script runs.
 
 ## Data
 

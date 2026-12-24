@@ -1,0 +1,230 @@
+#if DEBUG
+import Foundation
+
+/// `PrivacyDeck --test-knowledge-graph` builds a fake graph and checks the Swift and Python
+/// programs agree. It never opens the real ~/Library/IntelligencePlatform.
+enum KnowledgeGraphSelfTest {
+    static func runIfRequested() {
+        guard CommandLine.arguments.contains("--test-knowledge-graph") else { return }
+        var failures = 0
+        func check(_ cond: Bool, _ msg: String) {
+            print((cond ? "PASS " : "FAIL ") + msg)
+            if !cond { failures += 1 }
+        }
+
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("privacydeck-kg-\(UUID().uuidString)")
+
+        let swiftHome = root.appendingPathComponent("swift").path
+        let pythonHome = root.appendingPathComponent("python").path
+        check(makeFixture(home: swiftHome) && makeFixture(home: pythonHome), "Fixture databases were created")
+
+        let swiftStore = store(home: swiftHome)
+        let applied = KnowledgeGraph.apply(store: swiftStore)
+        check(applied.ok, "Swift apply succeeds: \(applied.message)")
+        check(KnowledgeGraph.liveState(store: swiftStore) == .active, "Swift reports the graph off")
+        checkFixture(home: swiftHome, off: true, check: check, label: "Swift")
+
+        let again = KnowledgeGraph.apply(store: swiftStore)
+        check(again.ok && KnowledgeGraph.liveState(store: swiftStore) == .active, "Applying twice stays off")
+
+        let reverted = KnowledgeGraph.revert(store: swiftStore)
+        check(reverted.ok, "Swift revert succeeds")
+        check(KnowledgeGraph.liveState(store: swiftStore) == .inactive, "Swift reports collection on again")
+        check(query(file: ip(swiftHome, "graph.db"), "SELECT count(*) FROM stable_graph;") == "0", "Revert does not put deleted rows back")
+        check(query(file: ip(swiftHome, "views.db"), "SELECT enabledStatus FROM viewState WHERE viewOrderedId = 2;") == "0", "The personal view is on again")
+        check(query(file: ip(swiftHome, "views.db"), "SELECT count(*) FROM sqlite_master WHERE type = 'trigger' AND name LIKE 'pkg_guard_%';") == "0", "The view guards are gone")
+
+        let python = runPython("apply", home: pythonHome)
+        check(python.status == 0, "Python apply succeeds: \(python.err)")
+        let pythonState = runPython("state", home: pythonHome)
+        check(pythonState.out == "active", "Python reports the graph off (\(pythonState.out))")
+        checkFixture(home: pythonHome, off: true, check: check, label: "Python")
+        let pythonRevert = runPython("revert", home: pythonHome)
+        check(pythonRevert.status == 0, "Python revert succeeds")
+        check(runPython("state", home: pythonHome).out == "inactive", "Python reports collection on again")
+        check(query(file: ip(pythonHome, "graph.db"), "SELECT count(*) FROM stable_graph;") == "0", "Python revert does not put deleted rows back")
+
+        let missing = root.appendingPathComponent("missing").path
+        try? FileManager.default.createDirectory(atPath: missing, withIntermediateDirectories: true)
+        let missingStore = store(home: missing)
+        check(KnowledgeGraph.liveState(store: missingStore) == .inactive, "A Mac with no graph reads as not active")
+        check(!KnowledgeGraph.apply(store: missingStore).ok, "Apply refuses when macOS has not built a graph")
+        check(KnowledgeGraph.revert(store: missingStore).ok, "Revert with no graph is a no-op")
+
+        let lockedHome = root.appendingPathComponent("locked").path
+        check(makeFixture(home: lockedHome), "Locked fixture was created")
+        let lockedFolder = lockedHome + "/Library/IntelligencePlatform"
+        chmod(lockedFolder, 0)
+        let locked = store(home: lockedHome)
+        check(KnowledgeGraph.liveState(store: locked) == .unknown, "A database PrivacyDeck cannot read is unknown, not off")
+        check(!KnowledgeGraph.apply(store: locked).ok, "Apply refuses without permission to read the database")
+        chmod(lockedFolder, 0o755)
+
+        do {
+            let index = try CatalogIndex.loadBundled()
+            check(index.byID[KnowledgeGraph.tweakID] != nil, "The tweak is in the catalog")
+            check(index.byID[KnowledgeGraph.tweakID]?.level == .strict, "The tweak is strict")
+            check(index.byID[KnowledgeGraph.tweakID]?.isRevertible == true, "The tweak can be reverted")
+            let code = index.byID[KnowledgeGraph.tweakID]?.code ?? ""
+            // The Python builds the trigger name at runtime, so the script contains the prefix
+            // and both ends of the program. A truncated embed fails one of these.
+            check(
+                code.contains("def parse_args") && code.contains("pkg_guard_") && code.contains("if __name__"),
+                "The exported script contains the Python program (\(code.utf8.count) bytes)"
+            )
+            let exported = root.appendingPathComponent("exported.sh")
+            try code.write(to: exported, atomically: true, encoding: .utf8)
+            let bash = Process()
+            bash.executableURL = URL(fileURLWithPath: "/bin/bash")
+            bash.arguments = ["-n", exported.path]
+            try bash.run()
+            bash.waitUntilExit()
+            check(bash.terminationStatus == 0, "The exported script is valid bash")
+            let hardened = index.catalog.categories.isEmpty ? [] : BuiltInProfile.loadBundled()
+            check(hardened.first { $0.id == "builtin.hardened" }?.tweakIDs.contains(KnowledgeGraph.tweakID) == true, "Hardened Mac includes the tweak")
+            _ = index
+        } catch {
+            check(false, "Catalog loaded: \(error)")
+        }
+
+        chmod(lockedFolder, 0o755)
+        try? FileManager.default.removeItem(at: root)
+        print(failures == 0 ? "Knowledge graph self-test passed" : "Knowledge graph self-test FAILED (\(failures))")
+        exit(failures == 0 ? 0 : 1)
+    }
+
+    private static func ip(_ home: String, _ name: String) -> String {
+        home + "/Library/IntelligencePlatform/" + name
+    }
+
+    private static func store(home: String) -> KnowledgeGraph.Store {
+        KnowledgeGraph.Store(
+            folder: home + "/Library/IntelligencePlatform",
+            biome: home + "/Library/Biome/databases/IntelligencePlatform.Entity/IntelligencePlatform.Entity.sqlite3"
+        )
+    }
+
+    private static func makeFixture(home: String) -> Bool {
+        let folder = home + "/Library/IntelligencePlatform"
+        let artifact = folder + "/Artifacts/people"
+        let confidence = folder + "/Artifacts/confidenceService"
+        let biome = home + "/Library/Biome/databases/IntelligencePlatform.Entity"
+        do {
+            try FileManager.default.createDirectory(atPath: artifact, withIntermediateDirectories: true)
+            try FileManager.default.createDirectory(atPath: confidence, withIntermediateDirectories: true)
+            try FileManager.default.createDirectory(atPath: biome, withIntermediateDirectories: true)
+        } catch { return false }
+        let views = """
+        CREATE TABLE viewConfigRecord (id INTEGER PRIMARY KEY, name TEXT, generationType TEXT);
+        CREATE TABLE viewState (viewOrderedId INTEGER PRIMARY KEY, enabledStatus INTEGER);
+        INSERT INTO viewConfigRecord VALUES (1, 'holidayEvent', 'sqlConnection');
+        INSERT INTO viewConfigRecord VALUES (2, 'people', 'custom');
+        INSERT INTO viewConfigRecord VALUES (3, 'AppsRecentlyFocused', 'biomeIncremental');
+        INSERT INTO viewState VALUES (1, 0);
+        INSERT INTO viewState VALUES (2, 0);
+        INSERT INTO viewState VALUES (3, 0);
+        """
+        let graph = """
+        CREATE TABLE stable_graph (subject TEXT, predicate TEXT, object TEXT);
+        CREATE TABLE event_graph (subject TEXT, predicate TEXT, object TEXT);
+        CREATE TABLE schemaMetadata (k TEXT);
+        CREATE TABLE HolidayEvent (name TEXT);
+        INSERT INTO stable_graph VALUES ('person', 'name', 'hidden');
+        INSERT INTO event_graph VALUES ('event', 'title', 'hidden');
+        INSERT INTO schemaMetadata VALUES ('v1');
+        INSERT INTO HolidayEvent VALUES ('New Year');
+        """
+        let keyvalue = """
+        CREATE TABLE keyvalue (domain TEXT, key TEXT, value BLOB);
+        INSERT INTO keyvalue VALUES ('VisionSignals.Face', 'a', 'hidden');
+        INSERT INTO keyvalue VALUES ('Pipeline', 'a', 'keep');
+        """
+        let people = "CREATE TABLE people (id INTEGER); INSERT INTO people VALUES (1);"
+        let source = "CREATE TABLE sourceConfidence (id INTEGER); INSERT INTO sourceConfidence VALUES (7);"
+        let entity = """
+        CREATE TABLE Person (id INTEGER);
+        CREATE TABLE SportsTeams (id INTEGER);
+        INSERT INTO Person VALUES (1);
+        INSERT INTO SportsTeams VALUES (4);
+        """
+        return exec(folder + "/views.db", views)
+            && exec(folder + "/graph.db", graph)
+            && exec(folder + "/keyvalue.db", keyvalue)
+            && exec(artifact + "/people.db", people)
+            && exec(confidence + "/sourceConfidence.db", source)
+            && exec(biome + "/IntelligencePlatform.Entity.sqlite3", entity)
+    }
+
+    private static func checkFixture(home: String, off: Bool, check: (Bool, String) -> Void, label: String) {
+        let folder = home + "/Library/IntelligencePlatform/"
+        let biome = home + "/Library/Biome/databases/IntelligencePlatform.Entity/IntelligencePlatform.Entity.sqlite3"
+        check(query(file: folder + "views.db", "SELECT enabledStatus FROM viewState WHERE viewOrderedId = 2;") == "1", "\(label) turned the personal view off")
+        check(query(file: folder + "views.db", "SELECT enabledStatus FROM viewState WHERE viewOrderedId = 1;") == "0", "\(label) left holidays on")
+        check(query(file: folder + "views.db", "SELECT enabledStatus FROM viewState WHERE viewOrderedId = 3;") == "0", "\(label) left Biome's own indexes on")
+        check(query(file: folder + "graph.db", "SELECT count(*) FROM stable_graph;") == "0", "\(label) cleared stored facts")
+        check(query(file: folder + "graph.db", "SELECT count(*) FROM schemaMetadata;") == "1", "\(label) left graph bookkeeping in place")
+        check(query(file: folder + "graph.db", "SELECT count(*) FROM HolidayEvent;") == "1", "\(label) left holiday rows in the graph")
+        check(query(file: folder + "keyvalue.db", "SELECT count(*) FROM keyvalue WHERE domain LIKE 'VisionSignals%';") == "0", "\(label) cleared face records")
+        check(query(file: folder + "keyvalue.db", "SELECT count(*) FROM keyvalue WHERE domain = 'Pipeline';") == "1", "\(label) left pipeline bookkeeping")
+        check(query(file: folder + "Artifacts/people/people.db", "SELECT count(*) FROM people;") == "0", "\(label) cleared the people artifact")
+        check(query(file: folder + "Artifacts/confidenceService/sourceConfidence.db", "SELECT count(*) FROM sourceConfidence;") == "1", "\(label) left source confidence")
+        check(query(file: biome, "SELECT count(*) FROM Person;") == "0", "\(label) cleared Biome people")
+        check(query(file: biome, "SELECT count(*) FROM SportsTeams;") == "1", "\(label) left Biome sports teams")
+        _ = off
+        // A later insert is ignored, and turning the view back on by hand does not stick.
+        _ = exec(folder + "graph.db", "INSERT INTO stable_graph VALUES ('x','y','z');")
+        _ = exec(folder + "views.db", "UPDATE viewState SET enabledStatus = 0 WHERE viewOrderedId = 2;")
+        _ = exec(folder + "keyvalue.db", "INSERT INTO keyvalue VALUES ('VisionSignals.Face', 'b', 'nope');")
+        check(query(file: folder + "graph.db", "SELECT count(*) FROM stable_graph;") == "0", "\(label) ignores a new fact")
+        check(query(file: folder + "views.db", "SELECT enabledStatus FROM viewState WHERE viewOrderedId = 2;") == "1", "\(label) keeps the personal view off")
+        check(query(file: folder + "keyvalue.db", "SELECT count(*) FROM keyvalue WHERE domain LIKE 'VisionSignals%';") == "0", "\(label) ignores a new face record")
+    }
+
+    private static func query(file: String, _ sql: String) -> String {
+        sqlite(file, sql)
+    }
+
+    private static func exec(_ path: String, _ sql: String) -> Bool {
+        sqlite(path, sql, allowCreate: true) != "ERROR"
+    }
+
+    @discardableResult
+    private static func sqlite(_ path: String, _ sql: String, allowCreate: Bool = false) -> String {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/sqlite3")
+        process.arguments = [path]
+        let input = Pipe()
+        let output = Pipe()
+        let error = Pipe()
+        process.standardInput = input
+        process.standardOutput = output
+        process.standardError = error
+        do { try process.run() } catch { return "ERROR" }
+        input.fileHandleForWriting.write(Data(sql.utf8))
+        try? input.fileHandleForWriting.close()
+        process.waitUntilExit()
+        let err = String(data: error.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
+        if process.terminationStatus != 0 || !err.isEmpty { return "ERROR" }
+        let text = String(data: output.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
+        _ = allowCreate
+        return text.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private static func runPython(_ command: String, home: String) -> (status: Int32, out: String, err: String) {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/python3")
+        let script: String
+        do { script = try KnowledgeGraph.pythonURL().path } catch { return (1, "", error.localizedDescription) }
+        process.arguments = [script, command, home]
+        let output = Pipe()
+        let error = Pipe()
+        process.standardOutput = output
+        process.standardError = error
+        do { try process.run() } catch { return (1, "", error.localizedDescription) }
+        process.waitUntilExit()
+        let out = String(data: output.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
+        let err = String(data: error.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
+        return (process.terminationStatus, out.trimmingCharacters(in: .whitespacesAndNewlines), err.trimmingCharacters(in: .whitespacesAndNewlines))
+    }
+}
+#endif

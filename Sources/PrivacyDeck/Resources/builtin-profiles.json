@@ -28,7 +28,7 @@
    "id": "builtin.hardened",
    "name": "Hardened Mac",
    "icon": "lock.shield",
-   "summary": "Firewall with stealth mode, lock on wake, no guest access, and incoming SSH, telnet, TFTP, remote management, remote Apple events and printer sharing all off. Skip \u201cDisable incoming SSH\u201d if you SSH into this Mac.",
+   "summary": "Firewall with stealth mode, lock on wake, no guest access, and incoming SSH, telnet, TFTP, remote management, remote Apple events and printer sharing all off. Skip \u201cDisable incoming SSH\u201d if you SSH into this Mac. Also stops the personal knowledge graph and deletes the personal rows already stored. That one needs Full Disk Access, and Photos autonaming and Siri personal context lose that data.",
    "tweakIDs": [
     "Enable application firewall",
     "Enable firewall logging",
@@ -47,7 +47,8 @@
     "Disable remote management service",
     "Disable local printer sharing with other computers",
     "Disable printing from external addresses, including the internet",
-    "Disable remote printer administration"
+    "Disable remote printer administration",
+    "Disable personal knowledge graph"
    ]
   },
   {

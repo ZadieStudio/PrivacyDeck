@@ -35,6 +35,14 @@ final class TweakCategory: Codable, Identifiable {
     let categories: [TweakCategory]
     let scripts: [Tweak]
 
+    init(id: String, name: String, docs: [String], categories: [TweakCategory] = [], scripts: [Tweak] = []) {
+        self.id = id
+        self.name = name
+        self.docs = docs
+        self.categories = categories
+        self.scripts = scripts
+    }
+
     var allTweaks: [Tweak] { scripts + categories.flatMap(\.allTweaks) }
 }
 
@@ -44,6 +52,16 @@ struct Catalog: Codable {
     let exportedAt: String
     let totalScripts: Int
     let categories: [TweakCategory]
+
+    func appending(_ extra: TweakCategory) -> Catalog {
+        Catalog(
+            source: source,
+            version: version,
+            exportedAt: exportedAt,
+            totalScripts: totalScripts + extra.allTweaks.count,
+            categories: categories + [extra]
+        )
+    }
 }
 
 /// A group of tweaks shown under one heading in the list (one per category node that owns scripts).
@@ -102,7 +120,8 @@ struct CatalogIndex {
             throw CocoaError(.fileNoSuchFile)
         }
         let data = try Data(contentsOf: url)
-        return CatalogIndex(catalog: try JSONDecoder().decode(Catalog.self, from: data))
+        let decoded = try JSONDecoder().decode(Catalog.self, from: data)
+        return CatalogIndex(catalog: decoded.appending(try NativeCatalog.category()))
     }
 
     /// Ids matching a built-in preset, mirroring privacy.sexy's selection levels.

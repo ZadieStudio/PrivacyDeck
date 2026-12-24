@@ -55,6 +55,8 @@ struct ConfirmRunSheet: View {
             let risky = applying.filter { model.index.topLevel[$0.tweak.id].flatMap { id in
                 model.index.catalog.categories.first { $0.id == id }?.name } == "Privacy over security" }
             let unrecommended = applying.filter { $0.tweak.level == nil }
+            let needsAdmin = ops.contains { !KnowledgeGraph.isNative($0.tweak.id) }
+            let clearsGraph = applying.contains { KnowledgeGraph.isNative($0.tweak.id) }
 
             VStack(alignment: .leading, spacing: 14) {
                 Label(pending.title, systemImage: pending.icon)
@@ -63,7 +65,9 @@ struct ConfirmRunSheet: View {
                     Text(note)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                Text("macOS will ask for your administrator password once. Some changes need a restart or log-out to take effect.")
+                Text(needsAdmin
+                     ? "macOS will ask for your administrator password once. Some changes need a restart or log-out to take effect."
+                     : "This runs as you, so macOS will not ask for an administrator password. PrivacyDeck needs Full Disk Access.")
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
 
@@ -78,6 +82,9 @@ struct ConfirmRunSheet: View {
                 }
                 if !oneWay.isEmpty {
                     warning("\(oneWay.count) item(s) delete data or can't be reverted.", color: .orange)
+                }
+                if clearsGraph {
+                    warning("Applying this deletes the personal rows already stored. Reverting it does not put them back.", color: .orange)
                 }
                 if !pending.cannotRestore.isEmpty {
                     DisclosureGroup {

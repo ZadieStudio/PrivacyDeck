@@ -21,6 +21,12 @@ struct InspectorView: View {
                               systemImage: tweak.isRevertible ? "arrow.uturn.backward" : "arrow.right")
                         stateBadge(tweak)
                     }
+                    if tweak.id == KnowledgeGraph.tweakID, !KnowledgeGraph.statusDetail.isEmpty {
+                        Text(KnowledgeGraph.statusDetail)
+                            .font(.callout)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
 
                     HStack {
                         Toggle("Include in selection", isOn: Binding(

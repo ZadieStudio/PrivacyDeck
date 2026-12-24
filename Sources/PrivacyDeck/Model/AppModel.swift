@@ -528,7 +528,11 @@ final class AppModel {
 
     func refreshLiveStates() async {
         isProbing = true
-        liveStates = await probe.probeAll()
+        var states = await probe.probeAll()
+        if index.byID[KnowledgeGraph.tweakID] != nil {
+            states[KnowledgeGraph.tweakID] = await Task.detached { KnowledgeGraph.liveState() }.value
+        }
+        liveStates = states
         isProbing = false
     }
 }

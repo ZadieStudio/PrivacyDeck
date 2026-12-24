@@ -56,8 +56,14 @@ enum ScriptBuilder {
     }
 
     static func body(for operations: [Operation]) -> String {
+        body(indexed: operations.enumerated().map { ($0.offset, $0.element) })
+    }
+
+    /// `index` is the operation's place in the full run, so a script that skips
+    /// in-app tweaks still reports status against the right row.
+    static func body(indexed: [(Int, Operation)]) -> String {
         var out = ""
-        for (index, op) in operations.enumerated() {
+        for (index, op) in indexed {
             var code = (op.mode == .apply ? op.tweak.code : (op.tweak.revertCode ?? ""))
                 .replacingOccurrences(of: "${UID}", with: "${PD_UID}")
                 .replacingOccurrences(of: "$UID", with: "$PD_UID")
@@ -76,7 +82,11 @@ enum ScriptBuilder {
     }
 
     static func script(for operations: [Operation], catalogVersion: String) -> String {
-        header(catalogVersion: catalogVersion) + body(for: operations)
+        script(indexed: operations.enumerated().map { ($0.offset, $0.element) }, catalogVersion: catalogVersion)
+    }
+
+    static func script(indexed: [(Int, Operation)], catalogVersion: String) -> String {
+        header(catalogVersion: catalogVersion) + body(indexed: indexed)
             + "echo '@@PD:DONE'\n"
     }
 }

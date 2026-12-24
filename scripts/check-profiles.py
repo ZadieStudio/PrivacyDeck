@@ -11,6 +11,9 @@ def walk(cat, top):
         if top == "Privacy over security": forbidden.add(s["id"])
     for sub in cat["categories"]: walk(sub, top)
 for top in catalog["categories"]: walk(top, top["name"])
+native = json.loads((res / "native.json").read_text())
+for tweak in native["tweaks"]:
+    ids.add(tweak["id"])
 errors = []
 for p in json.loads((res / "builtin-profiles.json").read_text())["profiles"]:
     for t in p["tweakIDs"]:

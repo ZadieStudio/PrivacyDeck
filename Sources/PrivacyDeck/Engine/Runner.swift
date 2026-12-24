@@ -25,11 +25,14 @@ final class RunSession: Identifiable {
 
     private let scriptURL: URL
     private let logURL: URL
+    private let runsScript: Bool
     private var process: Process?
     private var timer: Timer?
     private var readOffset: UInt64 = 0
     private var currentIndex: Int?
     private var lineBuffer = ""
+    /// The privileged script and the in-app tweaks each count as one. Finish when both are done.
+    private var pendingParts = 0
 
     var onFinish: ((RunSession) -> Void)?
 
@@ -41,8 +44,14 @@ final class RunSession: Identifiable {
         let stamp = ISO8601DateFormatter().string(from: Date()).replacingOccurrences(of: ":", with: "-")
         scriptURL = Storage.runsDirectory.appendingPathComponent("run-\(stamp).sh")
         logURL = Storage.runsDirectory.appendingPathComponent("run-\(stamp).log")
-        let script = ScriptBuilder.script(for: operations, catalogVersion: catalogVersion)
-        try? script.write(to: scriptURL, atomically: true, encoding: .utf8)
+        // The knowledge graph tweak runs in this app, as the user. The sudo script would
+        // open the databases as root and leave them owned by root.
+        let scripted = operations.enumerated().filter { !KnowledgeGraph.isNative($0.element.tweak.id) }
+        runsScript = !scripted.isEmpty
+        if runsScript {
+            let script = ScriptBuilder.script(indexed: scripted.map { ($0.offset, $0.element) }, catalogVersion: catalogVersion)
+            try? script.write(to: scriptURL, atomically: true, encoding: .utf8)
+        }
     }
 
     var succeededCount: Int { statuses.filter { $0 == .succeeded }.count }
@@ -51,6 +60,41 @@ final class RunSession: Identifiable {
 
     func start() {
         FileManager.default.createFile(atPath: logURL.path, contents: nil)
+        let native = operations.enumerated().filter { KnowledgeGraph.isNative($0.element.tweak.id) }
+        pendingParts = (runsScript ? 1 : 0) + (native.isEmpty ? 0 : 1)
+        if pendingParts == 0 { finish(); return }
+        if !native.isEmpty {
+            runNatives(native.map { ($0.offset, $0.element.mode) })
+        }
+        if runsScript { startPrivilegedScript() }
+    }
+
+    /// In-app tweaks do not need an administrator password, and they must run as the user.
+    private func runNatives(_ jobs: [(Int, RunMode)]) {
+        Task {
+            for (index, mode) in jobs {
+                statuses[index] = .running
+                let outcome = await Task.detached {
+                    mode == .apply ? KnowledgeGraph.apply() : KnowledgeGraph.revert()
+                }.value
+                statuses[index] = outcome.ok ? .succeeded : .failed(1)
+                output[index] = outcome.message + "\n"
+                log += outcome.message + "\n"
+                if let data = (outcome.message + "\n").data(using: .utf8),
+                   let handle = try? FileHandle(forWritingTo: logURL) {
+                    handle.seekToEndOfFile()
+                    handle.write(data)
+                    try? handle.close()
+                }
+                if !outcome.ok {
+                    errorMessage = [errorMessage, outcome.message].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: "\n")
+                }
+            }
+            partDone()
+        }
+    }
+
+    private func startPrivilegedScript() {
         let user = NSUserName()
         let command = "PD_USER=\(shellQuote(user)) /bin/bash \(shellQuote(scriptURL.path)) > \(shellQuote(logURL.path)) 2>&1"
         let prompt = "PrivacyDeck wants to change \(operations.count) privacy setting\(operations.count == 1 ? "" : "s")."
@@ -74,7 +118,7 @@ final class RunSession: Identifiable {
             }
         } catch {
             errorMessage = error.localizedDescription
-            finish()
+            partDone()
         }
     }
 
@@ -84,10 +128,16 @@ final class RunSession: Identifiable {
             if stderr.contains("-128") || stderr.localizedCaseInsensitiveContains("cancel") {
                 cancelled = true
             } else if completedCount < operations.count {
-                errorMessage = stderr.trimmingCharacters(in: .whitespacesAndNewlines)
+                let text = stderr.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !text.isEmpty { errorMessage = [errorMessage, text].compactMap { $0 }.joined(separator: "\n") }
             }
         }
-        finish()
+        partDone()
+    }
+
+    private func partDone() {
+        pendingParts -= 1
+        if pendingParts <= 0, !finished { finish() }
     }
 
     private func finish() {

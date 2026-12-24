@@ -1,0 +1,19 @@
+{
+  "category": {
+    "id": "Apple Intelligence",
+    "name": "Apple Intelligence",
+    "docs": [
+      "Settings that limit what Apple Intelligence stores about you on this Mac. The models themselves stay installed."
+    ]
+  },
+  "tweaks": [
+    {
+      "id": "Disable personal knowledge graph",
+      "name": "Disable personal knowledge graph",
+      "level": "strict",
+      "docs": [
+        "macOS builds a knowledge graph of the people, places, and activity on this Mac. Two background agents, knowledgeconstructiond and intelligenceplatformd, keep it in ~/Library/IntelligencePlatform. They fill it from Contacts, Calendar, Photos, Mail, Messages, location, and Family Sharing, and they add relationships the Mac infers. The graph keeps running when Apple Intelligence is turned off. System Settings has no switch for it [1]. Apple's own researchers described the techniques behind the graph in 2023 [2].\n\nThis turns the personal parts of that graph off and deletes the personal rows already stored. Holidays, sports teams, and Apple's world knowledge stay. Photos autonaming, Siri personal context, and people suggestions lose this data. Writing Tools and the other Apple Intelligence models stay installed.\n\n`launchctl disable` does not stick. Those agents can show as disabled while the databases are still written. This uses the on/off flag macOS already stores on each part of the graph (`enabledStatus` in views.db, where 0 is on), and adds a guard so the pipeline cannot turn the personal parts back on.\n\n> **Caution**: Applying this deletes the stored personal graph. Reverting it lets macOS start collecting again. It does not put the old graph back. PrivacyDeck needs Full Disk Access. An exported script needs it on Terminal instead.\n\n[1]: https://web.archive.org/web/20261224045243/https://8rank.ai/game/apple-intelligence-personal-knowledge-graph \"Anatomy of Apple's Personal Knowledge Graph | Eighth Rank\"\n[2]: https://web.archive.org/web/20261203195306/https://arxiv.org/pdf/2305.09464 \"Entity tagging for on-device knowledge graphs | arXiv\""
+      ]
+    }
+  ]
+}
