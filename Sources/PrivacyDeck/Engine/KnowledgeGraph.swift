@@ -41,6 +41,8 @@ enum KnowledgeGraph {
     struct Outcome: Sendable {
         var ok: Bool
         var message: String
+        /// The files are there, and this process is not allowed to read them.
+        var needsFullDiskAccess = false
     }
 
     private static let detailLock = NSLock()
@@ -55,6 +57,11 @@ enum KnowledgeGraph {
 
     static func isNative(_ id: String) -> Bool { id == tweakID }
 
+    /// True only when the store exists and this process cannot read it. A missing graph is a different case.
+    static func needsFullDiskAccess(store: Store = .live) -> Bool {
+        access(store.folder) == .denied
+    }
+
     static func liveState(store: Store = .live) -> LiveState {
         let (state, text) = readState(store)
         detailLock.lock()
@@ -66,7 +73,7 @@ enum KnowledgeGraph {
     static func apply(store: Store = .live) -> Outcome {
         switch access(store.folder) {
         case .denied:
-            return Outcome(ok: false, message: deniedMessage)
+            return Outcome(ok: false, message: deniedMessage, needsFullDiskAccess: true)
         case .missing:
             return Outcome(ok: false, message: "macOS has not built a personal knowledge graph for this account.")
         case .ok:
@@ -91,7 +98,7 @@ enum KnowledgeGraph {
     static func revert(store: Store = .live) -> Outcome {
         switch access(store.folder) {
         case .denied:
-            return Outcome(ok: false, message: deniedMessage)
+            return Outcome(ok: false, message: deniedMessage, needsFullDiskAccess: true)
         case .missing:
             return Outcome(ok: true, message: "Nothing to turn back on.")
         case .ok:

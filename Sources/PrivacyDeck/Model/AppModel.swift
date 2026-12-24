@@ -123,6 +123,8 @@ final class AppModel {
     var runLog: [RunRecord] { didSet { persist() } }
     var showHistory = false
     var alertMessage: String?
+    /// Shown when an in-app run needs Full Disk Access and this app does not have it.
+    var fullDiskPrompt = false
 
     init() {
         let index: CatalogIndex
@@ -394,7 +396,7 @@ final class AppModel {
 
     var selectedTweaks: [Tweak] { index.tweaks.filter { selection.contains($0.id) } }
 
-    func requestRun(_ mode: RunMode, tweaks: [Tweak]? = nil) {
+    func requestRun(_ mode: RunMode, tweaks: [Tweak]? = nil, forTerminal: Bool = false) {
         let list = (tweaks ?? selectedTweaks).filter { mode == .apply || $0.isRevertible }
         guard !list.isEmpty else {
             alertMessage = mode == .apply ? "Nothing selected." : "None of the selected items can be reverted."
@@ -407,13 +409,32 @@ final class AppModel {
         } else {
             record = "\(mode == .apply ? "Applied" : "Reverted") \(noun)"
         }
-        pendingConfirmation = PendingRun(
+        stage(PendingRun(
             title: "\(mode.verb) \(noun)?",
             verb: mode.verb,
             icon: mode == .apply ? "checkmark.shield" : "arrow.uturn.backward",
             operations: list.map { Operation(tweak: $0, mode: mode) },
             recordTitle: record
-        )
+        ), forTerminal: forTerminal)
+    }
+
+    /// Opens the confirm sheet, or the Full Disk Access alert when the in-app run cannot read the graph.
+    private func stage(_ pending: PendingRun, forTerminal: Bool = false) {
+        let includesGraph = pending.operations.contains { KnowledgeGraph.isNative($0.tweak.id) }
+        if FullDiskAccess.shouldPrompt(
+            includesKnowledgeGraph: includesGraph,
+            accessDenied: KnowledgeGraph.needsFullDiskAccess(),
+            forTerminal: forTerminal
+        ) {
+            fullDiskPrompt = true
+            return
+        }
+        pendingConfirmation = pending
+    }
+
+    func openFullDiskAccess() {
+        FullDiskAccess.open()
+        fullDiskPrompt = false
     }
 
     // MARK: - State & restore points
@@ -471,11 +492,16 @@ final class AppModel {
         let pending = PendingRun(title: title, verb: verb, icon: icon, operations: plan.operations,
                                  recordTitle: record, note: note, cannotRestore: plan.cannotRestore, danger: danger)
         // Let the History sheet close before the confirmation sheet opens.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { [weak self] in self?.pendingConfirmation = pending }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { [weak self] in self?.stage(pending) }
     }
 
     func confirmRun() {
         guard let pending = pendingConfirmation else { return }
+        let includesGraph = pending.operations.contains { KnowledgeGraph.isNative($0.tweak.id) }
+        if FullDiskAccess.shouldPrompt(includesKnowledgeGraph: includesGraph, accessDenied: KnowledgeGraph.needsFullDiskAccess(), forTerminal: false) {
+            fullDiskPrompt = true
+            return
+        }
         pendingConfirmation = nil
         let s = RunSession(title: pending.recordTitle, operations: pending.operations, catalogVersion: index.catalog.version)
         for op in pending.operations { s.before[op.tweak.id] = currentlyApplied(op.tweak) }
@@ -522,6 +548,9 @@ final class AppModel {
                 date: Date(),
                 succeeded: status == .succeeded
             )
+        }
+        if session.needsFullDiskAccess {
+            fullDiskPrompt = true
         }
         Task { await refreshLiveStates() }
     }

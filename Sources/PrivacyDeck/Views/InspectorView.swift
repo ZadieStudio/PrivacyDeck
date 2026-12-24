@@ -26,6 +26,9 @@ struct InspectorView: View {
                             .font(.callout)
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
+                        if KnowledgeGraph.needsFullDiskAccess() {
+                            Button(FullDiskAccess.buttonTitle()) { FullDiskAccess.open() }
+                        }
                     }
 
                     HStack {

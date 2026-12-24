@@ -57,6 +57,7 @@ struct ConfirmRunSheet: View {
             let unrecommended = applying.filter { $0.tweak.level == nil }
             let needsAdmin = ops.contains { !KnowledgeGraph.isNative($0.tweak.id) }
             let clearsGraph = applying.contains { KnowledgeGraph.isNative($0.tweak.id) }
+            let graphBlocked = ops.contains { KnowledgeGraph.isNative($0.tweak.id) } && KnowledgeGraph.needsFullDiskAccess()
 
             VStack(alignment: .leading, spacing: 14) {
                 Label(pending.title, systemImage: pending.icon)
@@ -118,6 +119,9 @@ struct ConfirmRunSheet: View {
                 HStack {
                     Button("Open in Terminal") { model.openPendingInTerminal() }
                         .help("Run the same script in Terminal and watch it with sudo")
+                    if graphBlocked {
+                        Button(FullDiskAccess.buttonTitle()) { FullDiskAccess.open() }
+                    }
                     Spacer()
                     Button("Cancel", role: .cancel) { model.pendingConfirmation = nil }
                         .keyboardShortcut(.cancelAction)
@@ -173,6 +177,9 @@ struct RunSheet: View {
                 Text(err).font(.caption).foregroundStyle(.red).textSelection(.enabled)
             }
             HStack {
+                if session.needsFullDiskAccess {
+                    Button(FullDiskAccess.buttonTitle()) { FullDiskAccess.open() }
+                }
                 Button("Show Log in Finder") { session.revealLog() }
                 Spacer()
                 Button(session.finished ? "Done" : "Running…") { model.session = nil }

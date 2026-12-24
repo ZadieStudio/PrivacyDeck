@@ -48,7 +48,8 @@ enum KnowledgeGraphSelfTest {
         try? FileManager.default.createDirectory(atPath: missing, withIntermediateDirectories: true)
         let missingStore = store(home: missing)
         check(KnowledgeGraph.liveState(store: missingStore) == .inactive, "A Mac with no graph reads as not active")
-        check(!KnowledgeGraph.apply(store: missingStore).ok, "Apply refuses when macOS has not built a graph")
+        let missingApply = KnowledgeGraph.apply(store: missingStore)
+        check(!missingApply.ok && !missingApply.needsFullDiskAccess, "Apply refuses when macOS has not built a graph")
         check(KnowledgeGraph.revert(store: missingStore).ok, "Revert with no graph is a no-op")
 
         let lockedHome = root.appendingPathComponent("locked").path
@@ -57,8 +58,30 @@ enum KnowledgeGraphSelfTest {
         chmod(lockedFolder, 0)
         let locked = store(home: lockedHome)
         check(KnowledgeGraph.liveState(store: locked) == .unknown, "A database PrivacyDeck cannot read is unknown, not off")
-        check(!KnowledgeGraph.apply(store: locked).ok, "Apply refuses without permission to read the database")
+        let lockedApply = KnowledgeGraph.apply(store: locked)
+        check(!lockedApply.ok && lockedApply.needsFullDiskAccess, "Apply without access asks for Full Disk Access")
+        let lockedRevert = KnowledgeGraph.revert(store: locked)
+        check(!lockedRevert.ok && lockedRevert.needsFullDiskAccess, "Revert without access asks for Full Disk Access")
+        check(KnowledgeGraph.needsFullDiskAccess(store: locked), "A locked store needs Full Disk Access")
+        check(!KnowledgeGraph.needsFullDiskAccess(store: swiftStore), "A readable store does not need Full Disk Access")
         chmod(lockedFolder, 0o755)
+
+        let sonoma = OperatingSystemVersion(majorVersion: 14, minorVersion: 0, patchVersion: 0)
+        let current = OperatingSystemVersion(majorVersion: 27, minorVersion: 2, patchVersion: 1)
+        let removed = OperatingSystemVersion(majorVersion: 27, minorVersion: 3, patchVersion: 0)
+        check(FullDiskAccess.opensList(version: sonoma) && FullDiskAccess.opensList(version: current), "Full Disk Access opens directly before macOS 27.3")
+        check(!FullDiskAccess.opensList(version: removed) && !FullDiskAccess.opensList(version: OperatingSystemVersion(majorVersion: 28, minorVersion: 0, patchVersion: 0)), "macOS 27.3 and later do not use the removed anchor")
+        check(FullDiskAccess.settingsURL(version: current)?.absoluteString.contains("Privacy_AllFiles") == true, "The direct link names Full Disk Access")
+        let later = FullDiskAccess.settingsURL(version: removed)?.absoluteString ?? ""
+        check(later.contains("PrivacySecurity.extension") && !later.contains("Privacy_AllFiles"), "The later link stays on Privacy & Security")
+        check(!FullDiskAccess.promptMessage(version: current).contains("Privacy & Security"), "The direct prompt does not send people hunting for the pane")
+        check(FullDiskAccess.promptMessage(version: removed).contains("Privacy & Security") && FullDiskAccess.promptMessage(version: removed).contains("Full Disk Access"), "The later prompt names both steps")
+        check(FullDiskAccess.buttonTitle(version: current) == "Open Full Disk Access", "The direct button names the list")
+        check(FullDiskAccess.buttonTitle(version: removed) == "Open Privacy & Security", "The later button names the pane it can still open")
+        check(FullDiskAccess.shouldPrompt(includesKnowledgeGraph: true, accessDenied: true, forTerminal: false), "An in-app graph run without access prompts")
+        check(!FullDiskAccess.shouldPrompt(includesKnowledgeGraph: true, accessDenied: true, forTerminal: true), "A Terminal run is not blocked by the app's access")
+        check(!FullDiskAccess.shouldPrompt(includesKnowledgeGraph: false, accessDenied: true, forTerminal: false), "Other settings do not ask for Full Disk Access")
+        check(!FullDiskAccess.shouldPrompt(includesKnowledgeGraph: true, accessDenied: false, forTerminal: false), "Access already granted does not prompt")
 
         do {
             let index = try CatalogIndex.loadBundled()

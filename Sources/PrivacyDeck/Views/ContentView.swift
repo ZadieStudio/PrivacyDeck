@@ -38,6 +38,13 @@ struct ContentView: View {
         } message: {
             Text(model.alertMessage ?? "")
         }
+        .alert("Full Disk Access", isPresented: $model.fullDiskPrompt) {
+            Button("Not Now", role: .cancel) {}
+            Button(FullDiskAccess.buttonTitle()) { model.openFullDiskAccess() }
+                .keyboardShortcut(.defaultAction)
+        } message: {
+            Text(FullDiskAccess.promptMessage())
+        }
     }
 
     @ToolbarContentBuilder
@@ -66,7 +73,7 @@ struct ContentView: View {
         ToolbarItem {
             Menu {
                 Button("Open in Terminal Instead…") {
-                    model.requestRun(.apply)
+                    model.requestRun(.apply, forTerminal: true)
                 }
                 Button("Export Apply Script…") { model.exportScript(.apply) }
                 Button("Export Revert Script…") { model.exportScript(.revert) }

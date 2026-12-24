@@ -22,6 +22,8 @@ final class RunSession: Identifiable {
     var finished = false
     var cancelled = false
     var errorMessage: String?
+    /// A native tweak failed because this app cannot read the knowledge graph.
+    var needsFullDiskAccess = false
 
     private let scriptURL: URL
     private let logURL: URL
@@ -78,6 +80,7 @@ final class RunSession: Identifiable {
                     mode == .apply ? KnowledgeGraph.apply() : KnowledgeGraph.revert()
                 }.value
                 statuses[index] = outcome.ok ? .succeeded : .failed(1)
+                if outcome.needsFullDiskAccess { needsFullDiskAccess = true }
                 output[index] = outcome.message + "\n"
                 log += outcome.message + "\n"
                 if let data = (outcome.message + "\n").data(using: .utf8),
