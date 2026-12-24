@@ -49,7 +49,7 @@ in the spirit of O&O ShutUp10: every setting categorised, one toggle each, prese
 Download the latest `PrivacyDeck-x.y.z.dmg` from [Releases](https://github.com/ZadieStudio/PrivacyDeck/releases) (signed with a Developer ID and notarized by Apple), or:
 
 ```bash
-brew tap paulzadie/privacydeck
+brew tap zadiestudio/privacydeck
 brew install --cask privacydeck
 ```
 
