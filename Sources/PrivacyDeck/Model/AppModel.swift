@@ -125,6 +125,9 @@ final class AppModel {
     var alertMessage: String?
     /// Shown when an in-app run needs Full Disk Access and this app does not have it.
     var fullDiskPrompt = false
+    /// Shown when GitHub has a newer release than this copy.
+    var updatePrompt: UpdateCheck.Prompt?
+    private var didScheduleUpdateCheck = false
 
     init() {
         let index: CatalogIndex
@@ -435,6 +438,37 @@ final class AppModel {
     func openFullDiskAccess() {
         FullDiskAccess.open()
         fullDiskPrompt = false
+    }
+
+    /// One GitHub request a day, after the window exists. A failure changes nothing.
+    func checkForUpdateIfDue() async {
+        guard !didScheduleUpdateCheck else { return }
+        didScheduleUpdateCheck = true
+        guard !UpdateCheck.skipsAutomaticCheck() else { return }
+        guard let current = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String,
+              UpdateCheck.parseVersion(current) != nil else { return }
+        let defaults = UserDefaults.standard
+        guard UpdateCheck.shouldCheck(lastCheck: defaults.object(forKey: UpdateCheck.lastCheckKey) as? Date, now: Date()) else { return }
+        guard let release = await UpdateCheck.fetchLatest() else { return }
+        defaults.set(Date(), forKey: UpdateCheck.lastCheckKey)
+        updatePrompt = UpdateCheck.prompt(
+            current: current,
+            release: release,
+            homebrew: UpdateCheck.isHomebrewInstall()
+        )
+    }
+
+    func downloadUpdate() {
+        guard let url = updatePrompt?.dmgURL else { return }
+        NSWorkspace.shared.open(url)
+        updatePrompt = nil
+    }
+
+    func copyBrewUpgradeCommand() {
+        let board = NSPasteboard.general
+        board.clearContents()
+        board.setString(UpdateCheck.brewCommand, forType: .string)
+        updatePrompt = nil
     }
 
     // MARK: - State & restore points

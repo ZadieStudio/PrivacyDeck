@@ -64,6 +64,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         SyncSelfTest.runIfRequested()
         RestoreSelfTest.runIfRequested()
         KnowledgeGraphSelfTest.runIfRequested()
+        UpdateCheckSelfTest.runIfRequested()
         Snapshot.runIfRequested()
         #endif
     }

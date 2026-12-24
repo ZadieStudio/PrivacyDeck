@@ -45,6 +45,26 @@ struct ContentView: View {
         } message: {
             Text(FullDiskAccess.promptMessage())
         }
+        .alert(
+            "Update Available",
+            isPresented: Binding(
+                get: { model.updatePrompt != nil },
+                set: { if !$0 { model.updatePrompt = nil } }
+            ),
+            presenting: model.updatePrompt
+        ) { prompt in
+            if prompt.homebrew {
+                Button("Copy Command") { model.copyBrewUpgradeCommand() }
+                    .keyboardShortcut(.defaultAction)
+            } else {
+                Button("Download") { model.downloadUpdate() }
+                    .keyboardShortcut(.defaultAction)
+            }
+            Button("Not Now", role: .cancel) {}
+        } message: { prompt in
+            Text(UpdateCheck.message(for: prompt))
+        }
+        .onAppear { Task { await model.checkForUpdateIfDue() } }
     }
 
     @ToolbarContentBuilder
